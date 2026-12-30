@@ -14,6 +14,7 @@ def courbe(P,n=6):
             a,b,c,d=Q[i-1:i+3];o.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
     return np.array(o+[P[-1]])
 class Bloc:
+    brut=False
     def __init__(s,lo,hi,h):
         s.lo=np.array(lo,float);s.h=h;s.ax=[np.arange(l,u+h,h) for l,u in zip(lo,hi)];s.X,s.Y,s.Z=np.meshgrid(*s.ax,indexing='ij');s.sol=[]
     def ell(s,c,r,rz=0,ry=0,rx=0):
@@ -58,5 +59,7 @@ class Bloc:
             for e,p in((.02,.35),(.05,.35),(.1,.3)):o+=p*np.clip((e-map_coordinates(tout,(v+n*e/s.h).T,order=1,mode='nearest'))/e,0,1)
             y=v[:,1];t=((y-y.min())/(np.ptp(y)+1e-9))[:,None];col=(c2*(1-t)+c*t)*(1-ao*.62*o[:,None]*np.array([.8,1,1.05]))
             V.append(v*s.h+s.lo);N.append(n);C.append(np.clip(col,0,1));F.append(f+k);k+=len(v)
-        V,N,C,F=map(np.vstack,(V,N,C,F));e=float(np.abs(V).max());b=lambda a:base64.b64encode(a.tobytes()).decode()
+        V,N,C,F=map(np.vstack,(V,N,C,F));
+        if s.brut:return V,C,F
+        e=float(np.abs(V).max());b=lambda a:base64.b64encode(a.tobytes()).decode()
         return{'n':len(V),'f':len(F),'e':e,'p':b(np.round(V/e*32767).astype('<i2')),'m':b(np.round(N*127).astype('i1')),'c':b(np.round(C*255).astype('u1')),'i':b(F.astype('<u2'))}

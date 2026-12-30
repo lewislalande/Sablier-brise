@@ -81,9 +81,36 @@ export const ENNEMIS={
   guerrier:{n:'Guerrier d’os',pv:58,v:2.35,atk:16,xp:3,r:.62,h:2.1,el:.7,al:1.9,pas:2.1},
   mage:{n:'Mage d’os',pv:26,v:2.3,atk:10,xp:2,r:.5,h:1.9,el:.7,tir:9.5,pas:1.9},
   veuve:{n:'Veuve d’ocre',pv:520,v:3.3,atk:24,xp:25,r:1.5,h:2.2,elite:1,el:.75,al:2.7,pas:3.4},
+  // vol : hauteur de vol · zig : approche en zigzag · saut : avance par bonds · spore : explose en mourant · fend : se coupe en deux · pique : fond sur le joueur
+  corbeau:{n:'Corbeau',pv:11,v:4.3,atk:8,xp:1,r:.42,h:.7,el:.5,al:1.1,pas:1.5,vol:1.15,pique:7},
+  epouvantail:{n:'Épouvantail',pv:70,v:2,atk:18,xp:3,r:.6,h:2.3,el:.8,al:2.4,pas:1.7},
+  bourdon:{n:'Bourdon',pv:8,v:4.2,atk:6,xp:1,r:.42,h:.72,el:.4,al:1.1,pas:1.6,vol:.9,zig:.85},
+  fleur:{n:'Croqueuse',pv:19,v:2.7,atk:10,xp:1,r:.5,h:1.7,el:.55,al:1.5,pas:1.7},
+  scarabe:{n:'Scarabée cornu',pv:66,v:2.4,atk:16,xp:3,r:.78,h:1.15,el:.7,al:1.7,pas:1.9,lourd:1},
+  papillon:{n:'Papillon de nuit',pv:25,v:2.7,atk:10,xp:2,r:.5,h:1.6,el:.7,tir:10,pas:1.7,vol:.45,zig:.4},
+  scarabor:{n:'Grand scarabée',mesh:'scarabe',pv:560,v:3.1,atk:24,xp:25,r:1.55,h:2.3,elite:1,el:.75,al:2.7,pas:3.4},
+  grenouille:{n:'Grenouille',pv:10,v:4.1,atk:7,xp:1,r:.48,h:.74,el:.42,al:1.2,pas:1.6,saut:1},
+  bolet:{n:'Bolet nerveux',pv:18,v:2.6,atk:9,xp:1,r:.55,h:1.45,el:.55,al:1.4,pas:1.6,spore:1.9},
+  vase:{n:'Golem de vase',pv:50,v:2.1,atk:16,xp:2,r:.72,h:2.1,el:.7,al:1.9,pas:2,fend:'gout'},
+  gout:{n:'Petit golem',mesh:'vase',pv:13,v:3,atk:8,xp:1,r:.42,h:1.05,el:.5,al:1.2,pas:1.2},
+  follet:{n:'Feu follet',pv:24,v:2.7,atk:10,xp:2,r:.48,h:1.55,el:.7,tir:9.5,pas:1.7,vol:.25,zig:.5},
+  vasegeant:{n:'Colosse de vase',mesh:'vase',pv:620,v:2.8,atk:24,xp:25,r:1.4,h:3.8,elite:1,el:.8,al:2.8,pas:3.2},
+  lutin:{n:'Chapardeur',pv:48,v:6.9,atk:1,xp:6,r:.5,h:1.3,el:.5,al:1,pas:1.7},
+  reine:{n:'La Reine des frelons',pv:2350,v:3.8,atk:23,xp:120,r:1.5,h:4.6,boss:1,pas:4},
+  crapaud:{n:'Le Crapaud-roi',pv:2850,v:2.5,atk:25,xp:120,r:1.9,h:4.2,boss:1,pas:4},
   boss:{n:'Grondecorne',pv:2600,v:3.5,atk:24,xp:120,r:1.7,h:4.6,boss:1,pas:4},
 };
 // horde : [début en s, nombre visé, mélange]
+// trois cartes, un boss chacune. m : qui tient chaque rôle de la horde · plus : renforts [à partir de, qui, poids]
+export const CARTES=[
+  {id:'bles',n:'Les blés de Fauchelande',c:'#f2c04b',boss:'boss',bn:'Grondecorne',mort:'Grondecorne est tombé',m:{},elite:'veuve',plus:[[55,'corbeau',2],[190,'epouvantail',1.1]]},
+  {id:'lavandes',n:'Les lavandes d’Ombelle',c:'#b48cff',boss:'reine',bn:'La Reine des frelons',mort:'La Reine est tombée',m:{araignee:'bourdon',rodeur:'fleur',guerrier:'scarabe',mage:'papillon'},elite:'scarabor',plus:[]},
+  {id:'marais',n:'Le marais bleu',c:'#4fd0dc',boss:'crapaud',bn:'Le Crapaud-roi',mort:'Le Crapaud-roi est tombé',m:{araignee:'grenouille',rodeur:'bolet',guerrier:'vase',mage:'follet'},elite:'vasegeant',plus:[]}];
+// événements de la partie, un toutes les 90 secondes environ
+export const EVTS={
+  voleur:{n:'Voleur !',d:'Rattrape le chapardeur avant qu’il ne file',t:18},maudit:{n:'Coffre maudit',d:'Ouvre-le, puis survis à ses gardiens',t:45},
+  cercle:{n:'Cercle ancien',d:'Reste dans le cercle pour l’éveiller',t:42},ruee:{n:'Ruée !',d:'Écarte-toi de leur chemin',t:9},
+  bulles:{n:'Pluie de bulles',d:'Attrapes-en le plus possible',t:12},eclipse:{n:'Éclipse',d:'L’expérience compte double',t:24}};
 export const VAGUES=[
   [0,28,{araignee:3,rodeur:1}],[25,44,{araignee:3,rodeur:2}],[70,68,{araignee:3,rodeur:4}],[130,100,{araignee:3,rodeur:5,mage:.5}],
   [200,138,{araignee:4,rodeur:5,guerrier:1,mage:.7}],[290,185,{araignee:5,rodeur:5,guerrier:2,mage:1}],

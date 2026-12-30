@@ -1,0 +1,15 @@
+// Les deux boss sculptés. Même style que les esprits ; animés ici, sans squelette.
+import * as T from 'three';import {geo} from './singe.js';
+const D={},FICH={reine:'reine',crapaud:'crapaud'};
+export async function chargeBoss(k){if(D[k]||!FICH[k])return;const j=await(await fetch(`modeles/${FICH[k]}.json`)).json(),G={};for(const n in j)G[n]=geo(j[n]);D[k]=G}
+export const bossPret=k=>!!D[k];
+export function creeBossS(k){const d=D[k],g=new T.Group(),coup={value:new T.Color(0)},peau=new T.MeshLambertMaterial({vertexColors:true});
+  peau.onBeforeCompile=s=>{s.uniforms.coup=coup;s.fragmentShader='uniform vec3 coup;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','float li=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.4);totalEmissiveRadiance+=vColor.rgb*.2+vec3(.9,.08,.16)*li*.9+coup;')};
+  const voile=new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.72,side:T.DoubleSide,depthWrite:false,emissive:'#8a6ac0',emissiveIntensity:.35});
+  const P=(par,n,x,y,z,m=peau,sx=1)=>{const o=new T.Group();o.position.set(x,y,z);o.scale.x=sx;const q=new T.Mesh(d[n],m);q.castShadow=m===peau;q.frustumCulled=false;o.add(q);par.add(o);return o};let maj;
+  if(k==='reine'){const c=new T.Group();c.position.y=2.9;g.add(c);const bu=P(c,'buste',0,0,0),te=P(c,'tete',0,.95,.12),ve=P(c,'ventre',0,-.35,-.1),ai=[-1,1].flatMap(s=>[P(c,'aile',s*.22,.35,-.32,voile,s),P(c,'aile',s*.2,.1,-.36,voile,s*.72)]),br=[-1,1].flatMap(s=>[P(c,'bras',s*.38,.15,.18,peau,s),P(c,'bras',s*.32,-.15,.22,peau,s*.85)]);ai[1].rotation.z=.5;ai[3].rotation.z=-.5;g.scale.setScalar(1.12);
+    maj=(t,A,q,dort)=>{const bat=dort?0:Math.sin(t*38);c.position.y=dort?2.15:2.9+.18*Math.sin(t*2.2);ai.forEach((o,i)=>{const s=i<2?-1:1;o.rotation.y=s*(dort?1.1:.25+.5*bat);o.rotation.z=(i%2?s*-.55:s*.12)});te.rotation.set(dort?.6:.08*Math.sin(t*1.7),.15*Math.sin(t*1.1),0);
+      const dard=A==='dards'||A==='charge'?Math.sin(q*1.57):0,ap=A==='essaim'||A==='pluie'?q:0;ve.rotation.x=.25+.1*Math.sin(t*2.2)-(A==='dards'?1.5*dard:.0)+(A==='charge'?.9*dard:0);c.rotation.x=(A==='charge'?.75*dard:0)-.25*ap;br.forEach((o,i)=>{const s=i<2?-1:1;o.rotation.set(-.3-.25*Math.sin(t*2.6+i)-1.9*ap,0,s*(.1+.8*ap))})}}
+  else{const c=new T.Group();g.add(c);const co=P(c,'corps',0,0,0),ma=P(c,'machoire',0,.95,.35),cu=[-1,1].map(s=>P(c,'cuisse',s*1.12,.98,-.75,peau,s)),pa=[-1,1].map(s=>P(c,'patte',s*1.0,.98,.75,peau,s));g.scale.setScalar(1.18);
+    maj=(t,A,q,dort,air)=>{const r=Math.sin(t*2.1)*.02,s=air>0?-.12:A==='saut'?.24*Math.min(1,q*4)*(q<.25?1:0):0;c.scale.set(1+r+s*.6,1-r-s,1+r+s*.5);const ou=A==='langue'?Math.min(1,q*1.6):A==='crachat'?Math.sin(Math.min(1,q*1.1)*3.1):A==='ponte'?.55+.3*Math.sin(t*22):dort?0:.06+.06*Math.sin(t*1.9);ma.rotation.x=.75*ou;co.rotation.x=-.2*ou-(air>0?.35*Math.cos(air*3.14):0);cu.forEach(o=>o.rotation.x=air>0?1.35*Math.sin(air*3.14):0);pa.forEach((o,i)=>o.rotation.x=air>0?-1.1*Math.sin(air*3.14):.05*Math.sin(t*1.9+i*3))}}
+  return{sculpt:1,k,g,coup,maj}}

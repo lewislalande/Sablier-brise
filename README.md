@@ -14,7 +14,7 @@ Ouvre ensuite <http://localhost:8000>.
 
 ## Mise en ligne
 
-Render republie le site à chaque envoi sur `main`.
+Le site <https://moisson-dos.onrender.com> publie la branche `moisson`. Après un envoi, lancer « Manual Deploy » dans Render si la mise à jour ne part pas seule.
 
 ## Organisation
 

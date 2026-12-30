@@ -158,7 +158,7 @@ function ouvreSalon(code,hote){son.eveille();if(duo)duo.ferme();duo=new Duo(code
 function quitteSalon(){if(duo)duo.ferme();duo=null;history.replaceState(null,'',location.pathname);decorTitre();salonH()}
 const TX={connexion:'Connexion…',attente:'Envoie le lien à ton ami',cherche:'Recherche de la partie…',plein:'Cette partie est déjà complète',refus:'Le serveur refuse la connexion',perdu:'Connexion au serveur perdue'};
 // le salon, sous le choix des elfes
-function salonH(msg){const S=$('salon'),J=$('jouer');if(etat!=='titre')return;if(EMBARQUE){S.hidden=true;return}S.hidden=false;
+function salonH(msg){const S=$('salon'),J=$('jouer');if(etat!=='titre')return;S.hidden=false;if(EMBARQUE){S.innerHTML='<p>À deux : <a href="https://moisson-dos.onrender.com" target="_blank" rel="noopener">moisson-dos.onrender.com</a></p>';return}
   if(!duo){J.textContent='Jouer seul';J.classList.remove('att');S.innerHTML=`<div class="r"><button id="s-c">Jouer à deux</button><input id="s-k" maxlength="6" placeholder="Code" aria-label="Code de la partie" autocomplete="off" spellcheck="false"><button id="s-r">Rejoindre</button></div>${msg?`<p></p>`:''}`;if(msg)S.lastChild.textContent=msg;
     $('s-c').onclick=()=>ouvreSalon(nouveauCode(),true);const r=()=>{const c=$('s-k').value.toUpperCase().trim();if(codeOk(c))ouvreSalon(c,false);else{$('s-k').focus();$('s-k').classList.add('faux')}};$('s-r').onclick=r;$('s-k').oninput=()=>$('s-k').classList.remove('faux');$('s-k').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')r()};return}
   const A=duo.ami,actif=document.activeElement?.id==='s-n';if(actif)return majSalon(msg);

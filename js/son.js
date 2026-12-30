@@ -1,22 +1,42 @@
-// Sons : quelques échantillons du Sablier Brisé, le reste et la musique en synthèse.
-const F=['hit','hurt','impact','land','boss','sw0','sw1','sw2','ch0','ch1','ch2','gl0','gl1','sp0','bt0','vb0','vb1'];
-let C=null,out,sfx,mus,B={},der={},iv=null,pas=0,suiv=0;export const reg={v:.8,m:.6,muet:false,force:0,joue:false};
-try{Object.assign(reg,JSON.parse(localStorage.getItem('survivor-son')||'{}'),{force:0,joue:false})}catch{}
+// Moteur sonore. Trois bus : la horde (nombreuse, discrète), les moments forts, la musique. Un moment fort fait baisser les deux autres.
+// Les fichiers viennent de l'atelier (atelier/sons.py et musique.py), à partir d'enregistrements CC0.
+const V={feu:3,feub:3,giv:3,givb:3,fou:3,ven:3,ton:2,os:4,tap:3},SEULS='griffe roule mal esquive chutej releve alerte chute belier faille faillet fermee pret niveau evolue bulle gemme pierre coffre cran clic survol butin0 butin1 butin2 butin3 surcharge union0 union1 cri frappe prepare bossmort'.split(' '),
+ POUV=['feu+feu','feu+foudre','feu+givre','feu+vent','foudre+foudre','foudre+givre','foudre+vent','givre+givre','givre+vent','vent+vent'].map(k=>'p_'+k.replace('+','_')),COUCHES=['calme','marche','theme','bataille','boss'];
+const BOUCLE=16*4*60/112,PRE=.06;
+let C=null,out,bus={},filtre,duckM,duckH,salle,B={},der={},voix={},M=null,ici=null,px=0,pz=0,grave=0;export const reg={v:.8,m:.6,muet:false,force:0,joue:false,titre:true,peril:0,boss:false,voile:false};
+try{const r=JSON.parse(localStorage.getItem('survivor-son')||'{}');for(const k of['v','m','muet'])if(k in r)reg[k]=r[k]}catch{}
 export function garde(){try{localStorage.setItem('survivor-son',JSON.stringify({v:reg.v,m:reg.m,muet:reg.muet}))}catch{}volume()}
-export function eveille(){if(C){C.state==='suspended'&&C.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;C=new A();const k=C.createDynamicsCompressor();k.threshold.value=-16;k.ratio.value=5;out=C.createGain();out.connect(k).connect(C.destination);sfx=C.createGain();sfx.connect(out);mus=C.createGain();mus.connect(out);volume();
-  F.forEach(f=>fetch('audio/'+f+'.mp3').then(r=>r.arrayBuffer()).then(b=>C.decodeAudioData(b)).then(b=>B[f]=b).catch(()=>{}));iv=setInterval(musique,90)}
-function volume(){if(!C)return;out.gain.value=reg.muet?0:.9;sfx.gain.value=reg.v;mus.gain.value=reg.m*.7}
-// ecart : délai minimum entre deux mêmes sons, pour que la horde ne sature pas
-export function joue(n,vol=.5,ecart=.05,ton=1){if(!C||!B[n])return;const t=C.currentTime;if(t-(der[n]||-1)<ecart)return;der[n]=t;const s=C.createBufferSource(),g=C.createGain();s.buffer=B[n];s.playbackRate.value=ton*(.92+Math.random()*.16);g.gain.value=vol;s.connect(g).connect(sfx);s.start()}
-export function note(f,d=.2,o={}){if(!C)return;const t=C.currentTime+(o.dans||0),s=C.createOscillator(),g=C.createGain(),l=C.createBiquadFilter();l.type='lowpass';l.frequency.value=o.lp||3000;s.type=o.type||'triangle';s.frequency.setValueAtTime(f,t);if(o.vers)s.frequency.exponentialRampToValueAtTime(o.vers,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.vol||.1,t+(o.a||.008));g.gain.exponentialRampToValueAtTime(.0004,t+d);s.connect(l).connect(g).connect(o.mus?mus:sfx);s.start(t);s.stop(t+d+.05)}
-let ng=0,ngt=0;export function gemme(){if(!C)return;const t=C.currentTime;if(t-ngt<.045)return;ng=t-ngt<.5?Math.min(ng+1,14):0;ngt=t;note(620*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,24,24,26,28,28][ng]/12),.1,{type:'sine',vol:.045})}
-export function accord(L,d=.5,vol=.09){L.forEach((n,i)=>note(262*Math.pow(2,n/12),d,{dans:i*.07,vol}))}
-// musique : ré mineur, trois couches qui entrent avec la tension
-const M=[0,3,7,10,12,10,7,3],BAS=[0,0,-4,-2];
-function musique(){if(!C||!reg.joue||reg.muet){suiv=0;return}const t=C.currentTime,b=.2-.035*reg.force;if(!suiv||suiv<t)suiv=t+.05;while(suiv<t+.25){const d=suiv-t,m=Math.floor(pas/16)%4,r=73.4*Math.pow(2,BAS[m]/12),k=pas%16;
-    if(k===0)[1,1.5,2].forEach(x=>note(r*x,b*17,{type:'sawtooth',vol:.028,lp:420,a:.5,dans:d,mus:1}));
-    if(k%4===0||(reg.force>.6&&k%4===3))note(r,b*2,{type:'triangle',vol:.13,vers:r*.5,lp:300,dans:d,mus:1});
-    if(reg.force>.2&&k%2===0)note(r*4*Math.pow(2,M[(k/2+m)%8]/12),b*2.2,{type:'triangle',vol:.03+.02*reg.force,lp:1500,dans:d,mus:1});
-    if(reg.force>.45&&k%8===4)note(190,.12,{type:'square',vol:.035,vers:70,lp:900,dans:d,mus:1});
-    if(reg.force>.75&&k%2===1)note(r*8*Math.pow(2,M[(k+m)%8]/12),b*1.3,{type:'square',vol:.014,lp:2200,dans:d,mus:1});
-    pas++;suiv+=b}}
+const G=(v,vers)=>{const g=C.createGain();g.gain.value=v;g.connect(vers);return g};
+export function eveille(){if(C){C.state==='suspended'&&C.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;C=new A();
+  const k=C.createDynamicsCompressor();k.threshold.value=-9;k.knee.value=8;k.ratio.value=8;k.attack.value=.003;k.release.value=.16;k.connect(C.destination);out=G(1.3,k);filtre=C.createBiquadFilter();filtre.type='lowpass';filtre.frequency.value=19000;filtre.Q.value=.4;filtre.connect(out);
+  bus.fort=G(1,out);bus.ui=G(1,out);duckH=G(1,filtre);bus.horde=G(1,duckH);duckM=G(1,filtre);bus.mus=G(1,duckM);
+  // petite salle commune, pour que tout sonne au même endroit
+  const n=C.sampleRate*1.1|0,b=C.createBuffer(2,n,C.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*.35;d[i]=l*Math.exp(-i/n*6.5)}}salle=C.createConvolver();salle.buffer=b;salle.connect(G(.5,filtre));
+  volume();const lis=f=>fetch('audio/'+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>C.decodeAudioData(b)).then(b=>B[f]=b).catch(()=>{});
+  Promise.all([...SEULS,...POUV,...Object.entries(V).flatMap(([f,n])=>[...Array(n)].map((_,i)=>f+i))].map(lis)).then(()=>Promise.all(COUCHES.map(c=>lis('m_'+c)))).then(musique);setInterval(suit,120)}
+function volume(){if(!C)return;out.gain.value=reg.muet?0:1.3;bus.horde.gain.value=reg.v*.8;bus.fort.gain.value=reg.v;bus.ui.gain.value=reg.v;bus.mus.gain.value=reg.m*1.15}
+// où se passe l'événement en cours, et où est le joueur : donne le côté et la distance
+export const oreille=(x,z)=>{px=x;pz=z};export const place=(x,z)=>{ici=typeof x==='number'&&typeof z==='number'?[x,z]:null};
+// o : vol, ton, ecart (délai minimum), max (voix à la fois), bus, salle (réverbération), creux (0 à 1, baisse le reste), dans (retard)
+export function joue(n,o={}){if(!C||reg.muet||C.state!=='running')return;const t=C.currentTime,ec=o.ecart??.05;if(t-(der[n]??-9)<ec)return;const nb=V[n],f=nb?n+Math.floor(Math.random()*nb):n,b=B[f];if(!b)return;const mx=o.max||4;if((voix[n]||0)>=mx)return;der[n]=t;voix[n]=(voix[n]||0)+1;
+  const s=C.createBufferSource(),g=C.createGain(),p=C.createStereoPanner?C.createStereoPanner():null,d=t+(o.dans||0);let v=o.vol??.5,pan=0;s.buffer=b;s.playbackRate.value=(o.ton||1)*(o.fixe?1:.94+Math.random()*.12);if(ici&&!o.fixe){const dx=ici[0]-px,dz=ici[1]-pz;pan=Math.max(-.75,Math.min(.75,dx/15));v*=1/(1+Math.max(0,Math.hypot(dx,dz)-6)/(o.loin||13))}
+  g.gain.value=v;s.connect(g);const sortie=bus[o.bus||'horde'];if(p){p.pan.value=pan;g.connect(p);p.connect(sortie);if(o.salle)p.connect(G(o.salle,salle))}else{g.connect(sortie);if(o.salle)g.connect(G(o.salle,salle))}
+  s.onended=()=>{voix[n]--;s.disconnect();g.disconnect();p&&p.disconnect()};s.start(d);if(o.creux)creuse(o.creux,o.dans||0,o.tenue)}
+export const fort=(n,o={})=>joue(n,{bus:'fort',vol:.9,ecart:.12,max:3,...o});
+export const ui=(n,vol=.6,ton=1)=>joue(n,{bus:'ui',vol,ton,fixe:1,ecart:.02,max:8});
+function creuse(q,dans=0,tenue=.12){const t=C.currentTime+dans;for(const[g,k]of[[duckM.gain,q],[duckH.gain,q*.75]]){g.cancelScheduledValues(t);g.setTargetAtTime(1-k,t,.012);g.setTargetAtTime(1,t+tenue+.05,.22)}}
+// ralenti ou mort : le monde s'étouffe un instant
+export function etouffe(d=1){if(C)grave=Math.max(grave,C.currentTime+d)}
+// séries : chaque prise rapprochée monte d'un cran, sur une gamme
+const GAM=[0,3,5,7,10,12,15,17,19,22,24];let ng=0,ngt=0,nm=0,nmt=0;
+export function gemme(){if(!C)return;const t=C.currentTime;if(t-ngt<.05)return;ng=t-ngt<.55?Math.min(ng+1,10):0;ngt=t;joue('gemme',{vol:.3,ton:Math.pow(2,(GAM[ng]-7)/12),fixe:1,ecart:.05,bus:'ui',max:5})}
+export function mort(){if(!C)return;const t=C.currentTime;nm=t-nmt<.35?Math.min(nm+.35,9):Math.max(0,nm-3);nmt=t;joue('os',{vol:.42,ton:Math.pow(2,(nm-3)/12),ecart:.045,max:6})}
+export const cran=k=>ui('cran',.55,1+.35*k);
+
+/* ---------- musique : cinq couches jouées ensemble, dosées par la bataille ---------- */
+function musique(){if(M||!B.m_calme)return;M={};const t=C.currentTime+.08;for(const c of COUCHES){const b=B['m_'+c];if(!b)continue;const s=C.createBufferSource(),g=G(0,bus.mus);s.buffer=b;s.loop=true;s.loopStart=PRE;s.loopEnd=PRE+BOUCLE;s.connect(g);s.start(t,PRE);M[c]=g.gain}suit()}
+const monte=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+function suit(){if(!C)return;const t=C.currentTime,f=reg.force;filtre.frequency.setTargetAtTime(t<grave?420:reg.voile?700:reg.peril>.5?2600:19000,t,t<grave?.05:.35);if(!M)return;
+  const J=reg.joue,D={calme:J?(reg.boss?.35:1-.35*monte(f,.5,.9)):reg.titre?.8:.35,marche:J?.9*monte(f,.04,.16):0,theme:J?(reg.boss?.25:.85*monte(f,.2,.36)):reg.titre?.55:.2,bataille:J?(reg.boss?.9:.95*monte(f,.42,.62)):0,boss:J&&reg.boss?1:0};for(const c in D)M[c]&&M[c].setTargetAtTime(D[c],t,J?.9:.6)}
+export const etat=()=>({ctx:C&&C.state,sons:Object.keys(B).length,voix:{...voix},musique:!!M,niveaux:M&&Object.fromEntries(Object.entries(M).map(([k,g])=>[k,+g.value.toFixed(2)]))});
+export const analyse=()=>{const a=C.createAnalyser();a.fftSize=2048;out.connect(a);const u=new Float32Array(2048);return()=>{a.getFloatTimeDomainData(u);let m=0,q=0;for(const x of u){m=Math.max(m,Math.abs(x));q+=x*x}return[+m.toFixed(3),+Math.sqrt(q/2048).toFixed(3)]}};

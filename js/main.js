@@ -116,7 +116,8 @@ function fleches(){const p=G.p,C=[];const pl=k=>G.lieux.filter(l=>l.k===k&&!l.pr
   [...f.children].forEach((n,i)=>{const c=C[i];if(!c){n.hidden=true;return}const s=vue.ecran(c[0],c[1]),W=innerWidth,H=innerHeight,m=46;let x=s.x,y=s.y;const dedans=!s.d&&x>m&&x<W-m&&y>90&&y<H-90;n.hidden=dedans;if(dedans)return;const dx=c[0]-p.x,dz=c[1]-p.z,d=Math.hypot(dx,dz),k=Math.min((W/2-m)/Math.abs(dx/d||1e-6),(H/2-165)/Math.abs(dz/d||1e-6));x=W/2+dx/d*k;y=H/2+dz/d*k;n.style.transform=`translate(${x}px,${y}px)`;n.style.color=c[2];n.firstChild.style.transform=`rotate(${Math.atan2(dx,-dz)}rad)`;n.firstChild.firstChild.setAttribute('fill',c[2]);txt(n.lastChild,c[3]+' '+Math.round(d))})}
 
 /* ---------- boucle ---------- */
-function boucle(t){requestAnimationFrame(boucle);const dt=Math.min(.05,(t-der)/1000||0);der=t;if(!G)return;
+let image=0;
+function boucle(t){requestAnimationFrame(boucle);image=performance.now();const dt=Math.min(.05,(t-der)/1000||0);der=t;if(!G)return;
   if(etat==='titre'){for(const e of G.en)e.ph+=dt*.5;vue.dessine(G,dt,'titre');return}
   if(ouvert==='choix'&&!G.choix)ferme();
   if(cad){avance(dt);if(!cad)return;if(G.ev.length)annonces();vue.dessine(G,dt,'jeu');vue.mesure(dt);hud(dt);etatDuo();
@@ -166,7 +167,7 @@ function salonH(msg){const S=$('salon'),J=$('jouer');if(etat!=='titre')return;if
   $('s-q').onclick=quitteSalon;$('s-l').onclick=()=>{const u=location.origin+location.pathname+'?salon='+duo.code,b=$('s-l');(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>b.textContent='Lien copié',()=>{prompt('Lien de la partie',u)})};majSalon(msg)}
 function majSalon(msg){const S=$('salon'),A=duo.ami,J=$('jouer'),[a,b]=S.querySelectorAll('.jo'),pe=e=>e.map(k=>ico(ELEMENTS[k].ic,ELEMENTS[k].c,26)).join('');J.disabled=!A||!duo.mode;J.textContent=!A?'En attente':!duo.mode?'Connexion…':duo.pretM?'Annuler':'Prêt';J.classList.toggle('att',duo.pretM);
   a.querySelector('.pe').innerHTML=pe(mains);a.querySelector('b').textContent=duo.pretM?'Prêt':'';b.classList.toggle('vide',!A);b.querySelector('.no').textContent=A?A.nom:'…';b.querySelector('.pe').innerHTML=A&&A.els.every(k=>ELEMENTS[k])?pe(A.els):'';b.querySelector('b').textContent=A&&duo.pretA?'Prêt':'';S.querySelector('.code').textContent=duo.code;S.lastElementChild.textContent=msg||(A?(duo.mode==='relais'?'Liaison par le serveur : un peu plus de délai':''):TX[duo.etat]||'')}
-// onglet caché : la partie continue pour l'autre joueur
-try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'])));w.onmessage=()=>{const t=performance.now(),dt=Math.min(.2,(t-dernierPas)/1000);dernierPas=t;if(document.hidden&&cad&&etat==='jeu'){avance(dt);if(G.ev.length>400)G.ev.length=0}}}catch{}
+// l'écran n'est plus dessiné (autre fenêtre, autre onglet) : la partie continue pour l'autre joueur
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'])));w.onmessage=()=>{const t=performance.now(),dt=Math.min(.2,(t-dernierPas)/1000);dernierPas=t;if(cad&&etat==='jeu'&&t-image>180){avance(dt);if(G.ev.length>400)G.ev.length=0}}}catch{}
 addEventListener('pagehide',()=>duo&&duo.ferme());
 vue.charge($('c'),$('n'),k=>$('bar').firstChild.style.width=k*100+'%').then(()=>{vue.intensite(lit('moisson-effets',.7));if(lit('moisson-secousses',null)!==null)vue.secousses(lit('moisson-secousses',1));decorTitre();choixMains();$('jouer').disabled=false;$('jouer').textContent='Jouer';{const c=(new URLSearchParams(location.search).get('salon')||'').toUpperCase();if(!EMBARQUE&&codeOk(c))ouvreSalon(c,false);else salonH()}$('bar').hidden=true;requestAnimationFrame(boucle);window.jeu={get G(){return G},get duo(){return duo},get cad(){return cad},vue,commence,pret:true}}).catch(e=>{console.error(e);$('jouer').textContent='Chargement impossible';$('bar').hidden=true;$('rec').hidden=false;$('rec').textContent='Une partie du jeu n’est pas arrivée. Recharge la page pour réessayer.'});

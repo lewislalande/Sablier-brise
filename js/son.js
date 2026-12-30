@@ -2,19 +2,22 @@
 // Les fichiers viennent de l'atelier (atelier/sons.py et musique.py), à partir d'enregistrements CC0.
 const V={feu:3,feub:3,giv:3,givb:3,fou:3,ven:3,ton:2,os:4,tap:3},SEULS='griffe roule mal esquive chutej releve alerte chute belier faille faillet fermee pret niveau evolue bulle gemme pierre coffre cran clic survol butin0 butin1 butin2 butin3 surcharge union0 union1 cri frappe prepare bossmort'.split(' '),
  POUV=['feu+feu','feu+foudre','feu+givre','feu+vent','foudre+foudre','foudre+givre','foudre+vent','givre+givre','givre+vent','vent+vent'].map(k=>'p_'+k.replace('+','_')),COUCHES=['calme','marche','theme','bataille','boss'];
+// niveau général, placé après le limiteur (qui remonte le son tout seul), volontairement bas : il arrive en douceur, chacun monte ensuite s'il veut
+const NIVEAU=.2;let entree=0;
 const BOUCLE=16*4*60/112,PRE=.06;
-let C=null,out,bus={},filtre,duckM,duckH,salle,B={},der={},voix={},M=null,ici=null,px=0,pz=0,grave=0;export const reg={v:.8,m:.6,muet:false,force:0,joue:false,titre:true,peril:0,boss:false,voile:false};
+let gen,C=null,out,bus={},filtre,duckM,duckH,salle,B={},der={},voix={},M=null,ici=null,px=0,pz=0,grave=0;export const reg={v:.8,m:.6,muet:false,force:0,joue:false,titre:true,peril:0,boss:false,voile:false};
 try{const r=JSON.parse(localStorage.getItem('survivor-son')||'{}');for(const k of['v','m','muet'])if(k in r)reg[k]=r[k]}catch{}
+export function coupe(){reg.muet=!reg.muet;garde();return reg.muet}
 export function garde(){try{localStorage.setItem('survivor-son',JSON.stringify({v:reg.v,m:reg.m,muet:reg.muet}))}catch{}volume()}
 const G=(v,vers)=>{const g=C.createGain();g.gain.value=v;g.connect(vers);return g};
 export function eveille(){if(C){C.state==='suspended'&&C.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;C=new A();
-  const k=C.createDynamicsCompressor();k.threshold.value=-9;k.knee.value=8;k.ratio.value=8;k.attack.value=.003;k.release.value=.16;k.connect(C.destination);out=G(1.3,k);filtre=C.createBiquadFilter();filtre.type='lowpass';filtre.frequency.value=19000;filtre.Q.value=.4;filtre.connect(out);
+  const k=C.createDynamicsCompressor();k.threshold.value=-14;k.knee.value=8;k.ratio.value=8;k.attack.value=.003;k.release.value=.16;gen=G(0,C.destination);k.connect(gen);out=G(1,k);filtre=C.createBiquadFilter();filtre.type='lowpass';filtre.frequency.value=19000;filtre.Q.value=.4;filtre.connect(out);
   bus.fort=G(1,out);bus.ui=G(1,out);duckH=G(1,filtre);bus.horde=G(1,duckH);duckM=G(1,filtre);bus.mus=G(1,duckM);
   // petite salle commune, pour que tout sonne au même endroit
   const n=C.sampleRate*1.1|0,b=C.createBuffer(2,n,C.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*.35;d[i]=l*Math.exp(-i/n*6.5)}}salle=C.createConvolver();salle.buffer=b;salle.connect(G(.5,filtre));
   volume();const lis=f=>fetch('audio/'+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>C.decodeAudioData(b)).then(b=>B[f]=b).catch(()=>{});
   Promise.all([...SEULS,...POUV,...Object.entries(V).flatMap(([f,n])=>[...Array(n)].map((_,i)=>f+i))].map(lis)).then(()=>Promise.all(COUCHES.map(c=>lis('m_'+c)))).then(musique);setInterval(suit,120)}
-function volume(){if(!C)return;out.gain.value=reg.muet?0:1.3;bus.horde.gain.value=reg.v*.8;bus.fort.gain.value=reg.v;bus.ui.gain.value=reg.v;bus.mus.gain.value=reg.m*1.15}
+function volume(){if(!C)return;gen.gain.setTargetAtTime(reg.muet?0:NIVEAU,C.currentTime,entree?.06:1.6);entree=1;bus.horde.gain.value=reg.v*.8;bus.fort.gain.value=reg.v;bus.ui.gain.value=reg.v;bus.mus.gain.value=reg.m*1.15}
 // où se passe l'événement en cours, et où est le joueur : donne le côté et la distance
 export const oreille=(x,z)=>{px=x;pz=z};export const place=(x,z)=>{ici=typeof x==='number'&&typeof z==='number'?[x,z]:null};
 // o : vol, ton, ecart (délai minimum), max (voix à la fois), bus, salle (réverbération), creux (0 à 1, baisse le reste), dans (retard)
@@ -37,6 +40,6 @@ export const cran=k=>ui('cran',.55,1+.35*k);
 function musique(){if(M||!B.m_calme)return;M={};const t=C.currentTime+.08;for(const c of COUCHES){const b=B['m_'+c];if(!b)continue;const s=C.createBufferSource(),g=G(0,bus.mus);s.buffer=b;s.loop=true;s.loopStart=PRE;s.loopEnd=PRE+BOUCLE;s.connect(g);s.start(t,PRE);M[c]=g.gain}suit()}
 const monte=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
 function suit(){if(!C)return;const t=C.currentTime,f=reg.force;filtre.frequency.setTargetAtTime(t<grave?420:reg.voile?700:reg.peril>.5?2600:19000,t,t<grave?.05:.35);if(!M)return;
-  const J=reg.joue,D={calme:J?(reg.boss?.35:1-.35*monte(f,.5,.9)):reg.titre?.8:.35,marche:J?.9*monte(f,.04,.16):0,theme:J?(reg.boss?.25:.85*monte(f,.2,.36)):reg.titre?.55:.2,bataille:J?(reg.boss?.9:.95*monte(f,.42,.62)):0,boss:J&&reg.boss?1:0};for(const c in D)M[c]&&M[c].setTargetAtTime(D[c],t,J?.9:.6)}
+  const J=reg.joue,D={calme:J?(reg.boss?.35:1-.35*monte(f,.5,.9)):reg.titre?.4:.3,marche:J?.9*monte(f,.04,.16):0,theme:J?(reg.boss?.25:.85*monte(f,.2,.36)):reg.titre?.14:.1,bataille:J?(reg.boss?.9:.95*monte(f,.42,.62)):0,boss:J&&reg.boss?1:0};for(const c in D)M[c]&&M[c].setTargetAtTime(D[c],t,J?.9:.6)}
 export const etat=()=>({ctx:C&&C.state,sons:Object.keys(B).length,voix:{...voix},musique:!!M,niveaux:M&&Object.fromEntries(Object.entries(M).map(([k,g])=>[k,+g.value.toFixed(2)]))});
 export const analyse=()=>{const a=C.createAnalyser();a.fftSize=2048;out.connect(a);const u=new Float32Array(2048);return()=>{a.getFloatTimeDomainData(u);let m=0,q=0;for(const x of u){m=Math.max(m,Math.abs(x));q+=x*x}return[+m.toFixed(3),+Math.sqrt(q/2048).toFixed(3)]}};

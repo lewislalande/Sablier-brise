@@ -46,6 +46,15 @@ export const PASSIFS={
   roulade:{n:'Roulade explosive',ic:'roulade',max:3,d:'Ta roulade explose derrière toi'},
 };
 export const RANGMAX=6;
+// évolutions : aux rangs 2 et 5, l'elfe prend une des formes de son élément. Le pouvoir en prend une au rang 2.
+export const PALIERS=[2,5];
+export const FORMES={
+  feu:{frag:{n:'Fragmentation',ic:'comete',d:'Chaque boule éclate en trois autres'},bras:{n:'Brasier',ic:'forge',d:'Le sol reste en feu'},cour:{n:'Couronne de feu',ic:'ressort',d:'Des flammes tournent autour de l’elfe'}},
+  givre:{lanc:{n:'Lances de glace',ic:'lame',d:'De grandes lances transpercent la horde'},bris:{n:'Brise-glace',ic:'prisme',d:'Un ennemi gelé qui meurt gèle ses voisins'},gard:{n:'Garde de givre',ic:'cape',d:'Une onde gèle tout autour de toi'}},
+  foudre:{orag:{n:'Orage',ic:'courroux',d:'La foudre tombe du ciel'},ramu:{n:'Ramure',ic:'souffle',d:'L’éclair se divise'},surt:{n:'Surtension',ic:'foudre',d:'Les ennemis foudroyés explosent'}},
+  vent:{reto:{n:'Boomerang',ic:'roulade',d:'Les lames reviennent vers l’elfe'},siph:{n:'Siphon',ic:'entrave',d:'L’elfe attire les ennemis'},faux:{n:'Grande faux',ic:'cri',d:'Un coup circulaire fauche tout autour'}},
+};
+export const POUVOIRS={gean:{n:'Colosse',ic:'loupe',d:'Un pouvoir gigantesque'},rafa:{n:'Rafale',ic:'souffle',d:'Le pouvoir frappe à trois endroits'},sill:{n:'Sillage',ic:'forge',d:'Le sol reste dangereux après le pouvoir'}};
 // Raretés du butin. m : puissance · p : chances selon la source, en %
 export const RARETES={
   commun:{n:'Commun',c:'#d8d2c4',m:1,p:{coffre:62,veuve:38,boss:0}},

@@ -1,6 +1,6 @@
 // Règles du jeu, sans affichage : même graine et mêmes entrées, même partie.
 // step(G, entrée, dt) fait avancer le monde et remplit G.ev, que l'affichage lit puis vide.
-import {DUREE,RAYON,ELEMENTS,FUSIONS,OBJETS,PASSIFS,EQUIP,RARETES,CLASSES,ENNEMIS,VAGUES,FAILLES,BULLES,PLUIES,BELIERS,RANGMAX,paire,xpPour} from './data.js';
+import {DUREE,RAYON,ELEMENTS,FUSIONS,OBJETS,PASSIFS,EQUIP,RARETES,CLASSES,ENNEMIS,VAGUES,FAILLES,BULLES,PLUIES,BELIERS,RANGMAX,PALIERS,FORMES,POUVOIRS,paire,xpPour} from './data.js';
 
 // Deux ordinateurs jouent la même partie chacun de leur côté : chaque calcul doit donner le même résultat au bit près.
 // + - * / et la racine sont garantis par la norme, pas les sinus des navigateurs : on fait les nôtres.
@@ -13,11 +13,11 @@ const rnd=G=>{G.rng=G.rng+0x6d2b79f5|0;let t=G.rng;t=Math.imul(t^t>>>15,t|1);t^=
 const pick=(G,a)=>a[Math.floor(rnd(G)*a.length)];
 const ev=(G,...a)=>{a.J=G.J;G.ev.push(a)};
 
-export const main=(el,i)=>({el,i,rang:1,ch:.35,t:.3+i*.4,bank:0,s:{id:el,els:[el],main:i}});
+export const main=(el,i)=>({el,i,rang:1,ch:.35,t:.3+i*.4,bank:0,f:[],n:0,s:{id:el,els:[el],main:i}});
 // Chaque joueur a ses affaires. G.J est « le joueur dont on s'occupe » : G.p, G.S, G.mains… renvoient toujours les siennes.
-const PERSO=['p','S','mains','elfes','vise','furie','epaule','veut','choix','nc','attente','relances','coffres','pierres','vues','obj','pas','eq','ceT','boT','releve','esq','pris','bulles','vuPret'];
+const PERSO=['p','S','mains','elfes','vise','furie','epaule','veut','choix','nc','attente','relances','coffres','pierres','vues','obj','pas','eq','ceT','boT','releve','esq','pris','bulles','vuPret','pf','gaT'];
 const joueur=(els,i,n)=>({i,p:{x:n>1?(i?2.2:-2.2):0,z:0,fx:0,fz:1,pv:1,roul:0,rx:0,rz:1,charges:2,rech:0,inv:0,bouge:false,mort:false,rv:0},S:null,vise:null,mains:els.map(main),
-  elfes:[-1,1].map(k=>({x:k*.55+(n>1?(i?2.2:-2.2):0),z:0,vx:0,vz:0,k})),furie:0,epaule:true,veut:0,choix:null,nc:0,attente:0,relances:3,coffres:[],pierres:[],vues:[],obj:{},pas:{},eq:{},ceT:0,boT:0,releve:false,esq:0,pris:0,bulles:0,vuPret:0});
+  elfes:[-1,1].map(k=>({x:k*.55+(n>1?(i?2.2:-2.2):0),z:0,vx:0,vz:0,k})),furie:0,epaule:true,veut:0,choix:null,nc:0,attente:0,relances:3,coffres:[],pierres:[],vues:[],obj:{},pas:{},eq:{},ceT:0,boT:0,releve:false,esq:0,pris:0,bulles:0,vuPret:0,pf:null,gaT:0});
 // els : ['feu','vent'] seul, ou une paire par joueur
 export function creer(els,seed){
   const T=Array.isArray(els[0])?els:[els],G={rng:seed|0,cls:'tisseur',t:0,ev:[],en:[],id:1,grid:new Map(),pr:[],zo:[],on:[],co:[],q:[],gem:[],tirs:[],lieux:[],obs:[],fx:[],failles:[],
@@ -42,6 +42,7 @@ function calc(G){
   const C=CLASSES[G.cls],o=k=>G.obj[k]||0,q=k=>G.pas[k]||0,e={},P={};Object.entries(G.eq).forEach(([slot,p])=>{if(p.rar==='legendaire')P[slot]=true;Object.entries(p.st).forEach(([k,v])=>e[k]=(e[k]||0)+v)});const E=k=>e[k]||0;
   G.S={P,dmg:1+E('dmg'),zone:1+o('loupe')*.18+E('zone'),duree:1,cad:1+o('ressort')*.22+E('cad'),nb:P.coiffe?1:0,fus:1+o('puiss')*.4,echo:o('echo'),reste:0,
     pv:C.pv+q('coeur')*35+E('pv'),regen:.15+q('coeur')*.35+E('regen'),vit:C.vit*(1+q('bottes')*.09+E('vit')),rech:2.3/(1+q('bottes')*.15),aimant:3.6,crit:.05+E('crit'),arm:C.arm+E('arm')}}
+const forme=(m,f)=>m.f.includes(f),aForme=(G,f)=>G.mains.some(m=>forme(m,f));
 export const nbDe=(G,m)=>m.rang+G.S.nb;
 export const dmgDe=(G,m)=>ELEMENTS[m.el].dmg*(1+.32*(m.rang-1));
 
@@ -71,34 +72,42 @@ function statut(G,e,d,s){if(e.mort)return;const D=G.S.duree;
   if(s.els.includes('givre')){e.froid=2.4*D;e.fr=(e.fr||0)+1;if(e.fr>=(e.boss?45:e.elite?16:5)&&e.pv>0){e.fr=0;gele(G,e,1.4)}}}
 function tue(G,e,s){
   if(e.mort)return;e.mort=true;G.tues++;ev(G,'mort',e);const g=e.elite?.5:.05;if(s&&s.main!=null)G.mains[s.main].bank+=g;else if(s&&(s.id==='bulle'||s.id==='bombe'))G.mains.forEach(m=>m.bank+=g*.5);
+  if(e.gel>0&&aForme(G,'bris')){const x=e.x,z=e.z;ev(G,'cassure',x,z,3.2);pres(G,x,z,3.2,f=>f!==e&&gele(G,f,1.5))}
+  if(s&&s.id==='foudre'&&s.main!=null&&forme(G.mains[s.main],'surt')){const x=e.x,z=e.z,d=dmgDe(G,G.mains[s.main])*1.3;G.q.push({J:G.J,t:.07,f:()=>{ev(G,'petitboum',x,z,2.1,ELEMENTS.foudre.c);explose(G,x,z,2.1*G.S.zone,d,SURT,{pousse:4,muet:1})}})}
   if(e.gel>0){ev(G,'eclats',e.x,e.z);pres(G,e.x,e.z,1.8,f=>touche(G,f,e.pvm*.18+4,e.feuS||s,{sec:1,muet:1}))}
   if(e.bombe){const x=e.x,z=e.z;G.q.push({J:G.J,t:.09,f:()=>{ev(G,'comete',x,z,3.4,'#ffd34a');explose(G,x,z,3.4,60+G.niv*13,BOMBE,{pousse:9})}})}
   if(e.boss){ev(G,'bossmort',e);G.boss=null;if(e.final){G.fin='victoire';G.finT=2.6}else{const L=G.lieux.find(l=>l.k==='repaire');L.pris=true;G.js.forEach(j=>j.coffres.push('boss'))}}
   else if(e.elite){G.js.forEach(j=>j.coffres.push('veuve'))}
   gemme(G,e.x,e.z,e.xp)}
 function gemme(G,x,z,v){if(G.gem.length>260){const g=G.gem[Math.floor(rnd(G)*G.gem.length)];g.v+=v;return}G.gem.push({x,z,v,vole:0})}
-const BULLE={id:'bulle',els:null},ROUL={id:'roulade',els:null},BOMBE={id:'bombe',els:null};
+const BULLE={id:'bulle',els:null},SURT={id:'foudre',els:null},ROUL={id:'roulade',els:null},BOMBE={id:'bombe',els:null};
 function explose(G,x,z,r,d,s,o={}){pres(G,x,z,r,e=>touche(G,e,d,s,{...o,dx:e.x-x,dz:e.z-z}))}
 
 /* ---------- petits sorts, un par main ---------- */
 // l'elfe frappe tout autour de lui, sans que le joueur vise
 function petit(G,m){const o=G.elfes[m.i],E=ELEMENTS[m.el],n=nbDe(G,m),d=dmgDe(G,m),s=m.s,z=G.S.zone,c0=proche(G,o.x,o.z,8.5);if(!c0)return false;
-  if(m.el==='feu'){const v=new Set();for(let i=0;i<n+1;i++){const e=proche(G,o.x,o.z,9,v);if(!e&&i)break;v.add(e.id);G.q.push({J:G.J,t:i*.05,f:()=>tir(G,o,'boule',atan2(e.z-o.z,e.x-o.x),18,.6,.45,d,s,1,E.c,3,1.6*z)})}}
-  if(m.el==='givre'){const k=6+2*n,a=rnd(G)*TAU;for(let i=0;i<k;i++)tir(G,o,'fleche',a+i/k*TAU,17,.42,.42*z,d,s,2,E.c,1.5)}
-  if(m.el==='foudre'){const v=new Set();for(let i=0;i<1+(n>>1);i++){let c=o,e=proche(G,o.x,o.z,8,v);for(let k=0;k<3+n&&e;k++){v.add(e.id);ev(G,'eclair',c.x,c.z,e.x,e.z);const f=e;touche(G,e,d*(k?.8:1),s,{muet:k?1:0});c=f;e=proche(G,c.x,c.z,4.4*z,v)}}}
-  if(m.el==='vent'){m.rot=(m.rot||0)+.7;const k=2+n;for(let i=0;i<k;i++)tir(G,o,'lame',m.rot+i/k*TAU,15,.5,.95*z,d,s,99,E.c,4)}
+  if(m.el==='feu'){const v=new Set();for(let i=0;i<n+1;i++){const e=proche(G,o.x,o.z,9,v);if(!e&&i)break;v.add(e.id);G.q.push({J:G.J,t:i*.05,f:()=>tir(G,o,'boule',atan2(e.z-o.z,e.x-o.x),18,.6,.45,d,s,1,E.c,3,1.6*z,m)})}}
+  if(m.el==='givre'){const k=6+2*n,a=rnd(G)*TAU;for(let i=0;i<k;i++)tir(G,o,'fleche',a+i/k*TAU,17,.42,.42*z,d,s,2,E.c,1.5);
+    if(forme(m,'lanc')){const v=new Set();for(let i=0;i<1+(n>>1);i++){const e=proche(G,o.x,o.z,13,v);if(!e)break;v.add(e.id);tir(G,o,'lance',atan2(e.z-o.z,e.x-o.x),25,.62,.85*z,d*2.4,s,14,E.c,3)}}}
+  if(m.el==='foudre'){const v=new Set();const ra=forme(m,'ramu');for(let i=0;i<(1+(n>>1))*(ra?2:1);i++){let c=o,e=proche(G,o.x,o.z,8,v);for(let k=0;k<3+n&&e;k++){v.add(e.id);ev(G,'eclair',c.x,c.z,e.x,e.z);const f=e;touche(G,e,d*(k?.8:1),s,{muet:k?1:0});c=f;e=proche(G,c.x,c.z,4.4*z,v)}}
+    if(forme(m,'orag')){const L=[];pres(G,o.x,o.z,9,e=>L.push(e));for(let i=0;i<1+(n>>1)&&L.length;i++){const e=pick(G,L),x=e.x,z1=e.z;G.q.push({J:G.J,t:.12+i*.11,f:()=>{ev(G,'tombefoudre',x,z1,1.7*z);explose(G,x,z1,1.7*z,d*1.5,s,{muet:1})}})}}}
+  if(m.el==='vent'){m.rot=(m.rot||0)+.7;const k=2+n;for(let i=0;i<k;i++)tir(G,o,'lame',m.rot+i/k*TAU,15,.5,.95*z,d,s,99,E.c,forme(m,'siph')?1.5:4,0,m);
+    if(forme(m,'siph')){aspire(G,o.x,o.z,6.5*z,1.5);ev(G,'siphon',o.x,o.z,6.5*z)}
+    if(forme(m,'faux')&&++m.n%2===0){const r=4.6*z;ev(G,'faux',o.x,o.z,r);explose(G,o.x,o.z,r,d*1.6,s,{pousse:5})}}
   ev(G,'son',m.el==='vent'?'sw':'arc');return true}
-function tir(G,o,k,a,v,life,r,d,s,perce,c,pousse=0,exp=0){G.pr.push({J:G.J,k,x:o.x,z:o.z,vx:cos(a)*v,vz:sin(a)*v,a,t:life,r,d,s,perce,c,pousse,exp,vus:new Set()})}
+function tir(G,o,k,a,v,life,r,d,s,perce,c,pousse=0,exp=0,m=null){G.pr.push({J:G.J,k,x:o.x,z:o.z,vx:cos(a)*v,vz:sin(a)*v,a,t:life,r,d,s,perce,c,pousse,exp,vus:new Set(),frag:!!m&&forme(m,'frag'),bras:!!m&&forme(m,'bras'),ret:m&&forme(m,'reto')?G.elfes[m.i]:null})}
 /* ---------- les elfes volent vers la souris ---------- */
 export const PORTEE=13;
 export const centre=G=>({x:(G.elfes[0].x+G.elfes[1].x)/2,z:(G.elfes[0].z+G.elfes[1].z)/2});
 function volent(G,dt){const p=G.p,S=G.S;let t=G.vise;if(!t){const e=G.boss&&!G.boss.dort&&hyp(G.boss.x-p.x,G.boss.z-p.z)<9?G.boss:amas(G,8,3);t=e||p}
   let dx=t.x-p.x,dz=t.z-p.z,d=hyp(dx,dz);if(d>PORTEE){dx*=PORTEE/d;dz*=PORTEE/d;d=PORTEE}
   G.epaule=d<1.7;G.furie=Math.max(0,G.furie-dt);
+  if(aForme(G,'gard')){G.gaT-=dt;if(G.gaT<=0){G.gaT=3.4;const m=G.mains.find(m=>forme(m,'gard')),r=4.6*S.zone;ev(G,'garde',p.x,p.z,r);pres(G,p.x,p.z,r,e=>{gele(G,e,1.3);touche(G,e,dmgDe(G,m)*1.5,m.s,{muet:1,pousse:2,dx:e.x-p.x,dz:e.z-p.z})})}}
   G.elfes.forEach((o,i)=>{const a=G.t*2.6+i*Math.PI,tx=G.epaule?p.x-p.fz*o.k*-.6:p.x+dx+cos(a)*1.15,tz=G.epaule?p.z+p.fx*o.k*-.6:p.z+dz+sin(a)*1.15,ex=tx-o.x,ez=tz-o.z,l=hyp(ex,ez),v=Math.min(l*11,26*S.vit/6.6),k=Math.min(1,dt*14);
     o.vx+=((l?ex/l*v:0)-o.vx)*k;o.vz+=((l?ez/l*v:0)-o.vz)*k;o.x+=o.vx*dt;o.z+=o.vz*dt;o.sp=hyp(o.vx,o.vz);
     // lancé à pleine vitesse, un elfe tranche ce qu'il traverse
     const m=G.mains[i];if(o.sp>9)pres(G,o.x,o.z,1.15*S.zone,e=>{const c='c'+(G.J.i*2+i);if(e[c]>G.t)return;e[c]=G.t+.4;touche(G,e,(6+G.niv*.8)*(1+.12*(m.rang-1)),m.s,{pousse:4,dx:o.vx,dz:o.vz})});
+    if(forme(m,'cour')){m.ct=(m.ct||0)-dt;if(m.ct<=0){m.ct=.34;pres(G,o.x,o.z,2.5*S.zone,e=>touche(G,e,dmgDe(G,m)*.75,m.s,{muet:1}))}}
     for(const g of G.gem)if(!g.vole&&hyp(g.x-o.x,g.z-o.z)<1.5+S.aimant*.2){g.vole=.01;g.J=G.J}
     for(const b of G.bul)if(!b.pris&&hyp(b.x-o.x,b.z-o.z)<1.7){b.pris=true;prendBulle(G,b)}})
 }
@@ -121,9 +130,9 @@ function ferme(G,f){G.fermees++;ev(G,'fermee',f);for(const j of G.js)for(const m
 export function visee(G,vx,vz){const r=G.rng,v=viser(G,vx,vz);G.rng=r;return v}
 function viser(G,vx,vz){const p=G.p;if(vx==null){const f=G.failles.find(f=>f.pv>0&&hyp(f.x-p.x,f.z-p.z)<14),l=!f&&G.lieux.find(l=>l.k==='pierre'&&!l.pris&&hyp(l.x-p.x,l.z-p.z)<9),e=f||l||(G.boss&&!G.boss.dort&&hyp(G.boss.x-p.x,G.boss.z-p.z)<14?G.boss:amas(G,13,4));vx=e?e.x:p.x+p.fx*7;vz=e?e.z:p.z+p.fz*7}
   const dx=vx-p.x,dz=vz-p.z,d=hyp(dx,dz)||1,k=Math.min(1,15/d);return{x:p.x+dx*k,z:p.z+dz*k,a:atan2(dz,dx)}}
-export const rayonF=(G,k,q)=>FUSIONS[k].r*G.S.zone*(.85+.15*q);
+export const rayonF=(G,k,q)=>FUSIONS[k].r*G.S.zone*(.85+.15*q)*(G.pf==='gean'?1.5:1);
 function fusionne(G,V,q,force=1,echo=0){
-  const p=G.p,k=cleF(G),F=FUSIONS[k],r=rayonF(G,k,q),d=(44+G.niv*10)*G.S.fus*(q*(1+.3*(q-1)))*force,s={id:k,els:k.split('+'),fus:1},vus=new Set(),D=G.S.duree,c=F.c,{x,z,a}=V;
+  const p=G.p,k=cleF(G),F=FUSIONS[k],r=rayonF(G,k,q),d=(44+G.niv*10)*(G.pf==='gean'?1.25:1)*G.S.fus*(q*(1+.3*(q-1)))*force,s={id:k,els:k.split('+'),fus:1},vus=new Set(),D=G.S.duree,c=F.c,{x,z,a}=V;
   ev(G,'fusionne',k,x,z,x,z,q,echo);p.inv=Math.max(p.inv,echo?0:.35);
   switch(k){
     case'feu+feu':G.co.push({J:G.J,x,z,t:.8,t0:.8,r,d:d*1.9,s,c,gros:1,br:()=>brise(G,x,z,r,q,vus)});break;
@@ -136,6 +145,8 @@ function fusionne(G,V,q,force=1,echo=0){
     case'givre+givre':for(let b=0;b<6;b++)for(let i=b?1:0;i<=6;i++)G.q.push({J:G.J,t:i*.045,f:()=>{const A=a+b*TAU/6,X=x+cos(A)*i*1.3,Z=z+sin(A)*i*1.3;ev(G,'pic',X,Z,r);pres(G,X,Z,r,e=>{if(vus.has(e))return;vus.add(e);touche(G,e,d*1.35,s,{pousse:2,dx:cos(A),dz:sin(A)});gele(G,e,2.4)});brise(G,X,Z,r,q,vus)}});break;
     case'givre+vent':ev(G,'onde',x,z,r,ELEMENTS.givre.c,1);G.on.push({J:G.J,x,z,r:.5,m:r,v:19,d:d*1.05,s,vus:new Set(),pousse:8,gel:1.9,br:o=>brise(G,o.x,o.z,o.r,q,vus)});break;
     case'vent+vent':ev(G,'trou',x,z,r,c);G.zo.push({J:G.J,x,z,r,t:1.25,tic:0,d:0,s,k:'trou',c,fin:()=>{ev(G,'ecrase',x,z,r*.8,c);explose(G,x,z,r,d*1.7,s,{pousse:15});brise(G,x,z,r,q,vus)}});break}
+  if(G.pf==='sill'&&echo<2){const col=F.c;G.zo.push({J:G.J,x,z,r:Math.min(6,r*.8),t:5,tic:.6,d:d*.16,s,k:s.els.includes('feu')?'braise':'sillage',c:col})}
+  if(G.pf==='rafa'&&!echo){const b=rnd(G)*TAU;for(let i=0;i<2;i++){const A=b+i*PI,W={x:x+cos(A)*6.5,z:z+sin(A)*6.5,a:A};G.q.push({J:G.J,t:.22+i*.2,f:()=>fusionne(G,W,q,.5*force,2)})}}
   if(!echo){G.fusions++;if(G.S.echo)for(let i=1;i<=G.S.echo;i++)G.q.push({J:G.J,t:.75*i,f:()=>fusionne(G,V,q,.5*force,1)});if(G.S.P.anneau&&rnd(G)<.25)G.q.push({J:G.J,t:.45,f:()=>fusionne(G,V,q,force,1)})}}
 // à deux : quand les deux pouvoirs sont prêts et que les elfes se rejoignent, un clic lance les deux, fusionnés
 export const LIEN=5;
@@ -176,6 +187,8 @@ export function relance(G){if(G.relances>0&&G.choix&&G.choix.type==='niveau'){G.
 export function choisir(G,i){
   const C=G.choix;if(!C)return;
   if(C.type==='pierre'){G.choix=null;if(i<0){G.mains.forEach(m=>m.ch=Math.max(m.ch,1));return}const a=G.mains[i],n=main(C.el,i);n.rang=a.rang;n.ch=Math.max(1,a.ch);G.mains[i]=n;ev(G,'change',C.el,i);return}
+  if(C.type==='forme'){const f=C.cartes[i];if(!f)return;G.choix=null;const m=G.mains[C.i];m.f=[...m.f,f];ev(G,'evolue',m.el,C.i);return}
+  if(C.type==='pouvoir'){const f=C.cartes[i];if(!f)return;G.choix=null;G.pf=f;ev(G,'evoluep');return}
   // le meilleur objet s'équipe seul ; un objet moins bon devient un soin
   if(C.type==='coffre'){G.choix=null;G.p.inv=Math.max(G.p.inv,.7);if(C.mieux){const av=G.S.pv;G.eq[C.piece.slot]=C.piece;calc(G);G.p.pv=Math.min(G.S.pv,G.p.pv+Math.max(0,G.S.pv-av));ev(G,'equipe',C.piece)}else soigne(G,Math.round(G.S.pv*.2));return}
   const c=C.cartes[i];if(!c)return;G.choix=null;G.attente--;
@@ -185,14 +198,17 @@ export function choisir(G,i){
   if(c.k==='soin')soigne(G,40);
   calc(G)}
 function verifie(G){
-  if(G.choix||G.p.mort||G.fin)return;if(G.coffres.length){const src=G.coffres.shift(),piece=butin(G,src),a=G.eq[piece.slot]||null,rg=k=>Object.keys(RARETES).indexOf(k);
+  if(G.choix||G.p.mort||G.fin)return;
+  for(const m of G.mains)if(m.f.length<PALIERS.filter(r=>m.rang>=r).length){G.nc++;G.choix={type:'forme',i:m.i,el:m.el,cartes:Object.keys(FORMES[m.el]).filter(f=>!m.f.includes(f))};return}
+  if((G.obj.puiss||0)>=2&&!G.pf){G.nc++;G.choix={type:'pouvoir',cartes:Object.keys(POUVOIRS)};return}
+  if(G.coffres.length){const src=G.coffres.shift(),piece=butin(G,src),a=G.eq[piece.slot]||null,rg=k=>Object.keys(RARETES).indexOf(k);
     G.nc++;G.choix={type:'coffre',src,piece,avant:a,mieux:!a||rg(piece.rar)>rg(a.rar),cartes:[0]};return}
   // les deux elfes ont déjà cet élément : la pierre les recharge, sans écran
   if(G.pierres.length&&G.mains.every(m=>m.el===G.pierres[0])){G.pierres.shift();G.mains.forEach(m=>m.ch=Math.max(m.ch,1));return}
   if(G.pierres.length){G.nc++;G.choix={type:'pierre',el:G.pierres.shift(),cartes:[0,1]};return}if(G.attente>0)propose(G)}
 
 /* ---------- ennemis ---------- */
-function nait(G,k,x,z,o={}){const D=ENNEMIS[k],m=G.t/60,f=(1+m*.5+m*m*.19)*(G.js.length>1?1.75:1),pv=D.pv*f*(o.m||1);const e={id:G.id++,k,x,z,r:D.r,pv,pvm:pv,v:D.v*(.9+rnd(G)*.2)*(1+m*.042),atk:D.atk*(.62+Math.min(.38,m*.16)+m*.18),xp:D.xp,elite:D.elite,boss:D.boss,tir:D.tir,a:0,kx:0,kz:0,feu:0,froid:0,gel:0,aveugle:0,cd:rnd(G),hit:0,ph:rnd(G),att:0,rec:0,mort:false,...o};if(k==='rodeur'&&G.t>15&&rnd(G)<.085){e.bombe=true;e.v*=.8}G.en.push(e);return e}
+function nait(G,k,x,z,o={}){const D=ENNEMIS[k],m=G.t/60,f=(1+m*.5+m*m*.225)*(G.js.length>1?1.75:1),pv=D.pv*f*(o.m||1);const e={id:G.id++,k,x,z,r:D.r,pv,pvm:pv,v:D.v*(.9+rnd(G)*.2)*(1+m*.042),atk:D.atk*(.62+Math.min(.38,m*.16)+m*.18),xp:D.xp,elite:D.elite,boss:D.boss,tir:D.tir,a:0,kx:0,kz:0,feu:0,froid:0,gel:0,aveugle:0,cd:rnd(G),hit:0,ph:rnd(G),att:0,rec:0,mort:false,...o};if(k==='rodeur'&&G.t>15&&rnd(G)<.085){e.bombe=true;e.v*=.8}G.en.push(e);return e}
 function bord(G){if(G.js.length>1)auPif(G);for(let k=0;k<12;k++){const a=rnd(G)*TAU,d=(G.t<8?14:23)+rnd(G)*5,x=G.p.x+cos(a)*d*1.12,z=G.p.z+sin(a)*d;if(hyp(x,z)<RAYON)return[x,z]}return[G.p.x*.7,G.p.z*.7+20]}
 function apparait(G,dt){
   let V=VAGUES[0];for(const v of VAGUES)if(G.t>=v[0])V=v;const i=VAGUES.indexOf(V),N=VAGUES[i+1];let vise=N?V[1]+(N[1]-V[1])*(G.t-V[0])/(N[0]-V[0]):V[1];vise+=10*G.failles.length;if(G.js.length>1)vise=Math.min(345,vise*1.25);
@@ -287,7 +303,9 @@ function monde(G,dt){
     // petits sorts
     for(const m of G.mains){m.t-=dt;if(m.t<=0){const ok=petit(G,m);m.t=ok?ELEMENTS[m.el].cd*puis(.97,m.rang-1)/(G.furie>0?2.6:1):.1;if(ok)ev(G,'lance',m.i)}}}
   bulles(G,dt);
-  for(let i=G.pr.length-1;i>=0;i--){const q=G.pr[i];G.J=q.J;q.t-=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;let fini=q.t<=0;if(!fini)pres(G,q.x,q.z,q.r,e=>{if(fini||q.vus.has(e.id))return;q.vus.add(e.id);touche(G,e,q.d,q.s,{pousse:q.pousse||.8,dx:q.vx,dz:q.vz});if(q.exp){ev(G,'petitboum',q.x,q.z,q.exp,q.c);pres(G,q.x,q.z,q.exp,f=>f!==e&&touche(G,f,q.d*.65,q.s,{muet:1}))}if(--q.perce<=0)fini=true});if(fini){G.pr[i]=G.pr[G.pr.length-1];G.pr.pop()}}
+  for(let i=G.pr.length-1;i>=0;i--){const q=G.pr[i];G.J=q.J;q.t-=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;let fini=q.t<=0;if(!fini)pres(G,q.x,q.z,q.r,e=>{if(fini||q.vus.has(e.id))return;q.vus.add(e.id);touche(G,e,q.d,q.s,{pousse:q.pousse||.8,dx:q.vx,dz:q.vz});if(q.exp){ev(G,'petitboum',q.x,q.z,q.exp,q.c);pres(G,q.x,q.z,q.exp,f=>f!==e&&touche(G,f,q.d*.65,q.s,{muet:1}));
+      if(q.bras&&G.zo.length<36)G.zo.push({J:G.J,x:q.x,z:q.z,r:1.5*G.S.zone,t:2.3,tic:.2,d:q.d*.4,s:q.s,k:'braise',c:q.c});
+      if(q.frag){const a0=rnd(G)*TAU;for(let i=0;i<3;i++)G.q.push({J:G.J,t:.01,f:()=>tir(G,q,'boule',a0+i/3*TAU,13,.3,.35,q.d*.5,q.s,1,q.c,2,q.exp*.7)})}}if(--q.perce<=0)fini=true});if(fini&&q.ret&&q.t<=0){const a=atan2(q.ret.z-q.z,q.ret.x-q.x);q.a=a;q.vx=cos(a)*18;q.vz=sin(a)*18;q.t=.5;q.vus=new Set();q.ret=null;fini=false}if(fini){G.pr[i]=G.pr[G.pr.length-1];G.pr.pop()}}
   for(let i=G.on.length-1;i>=0;i--){const o=G.on[i];G.J=o.J;o.r+=o.v*dt;pres(G,o.x,o.z,o.r,(e,d)=>{if(o.vus.has(e.id))return;o.vus.add(e.id);e.faible=4;touche(G,e,o.d,o.s,{pousse:o.pousse,dx:e.x-o.x,dz:e.z-o.z});if(o.gel)gele(G,e,o.gel)});if(o.br)o.br(o);if(o.r>=o.m)G.on.splice(i,1)}
   for(let i=G.zo.length-1;i>=0;i--){const z=G.zo[i];G.J=z.J;z.t-=dt;z.tic-=dt;if(z.k==='trou'){pres(G,z.x,z.z,z.r*1.25,(e,d)=>{if(e.boss||d<.5)return;const k=Math.min(d,(e.elite?4:12)*dt);e.x-=(e.x-z.x)/d*k;e.z-=(e.z-z.z)/d*k});}
     else if(z.tic<=0){z.tic=.4;pres(G,z.x,z.z,z.r,e=>{if(z.k==='vapeur'){if(!e.boss)e.aveugle=1.6}else e.lent=.6;touche(G,e,z.d,z.s,{muet:1})})}if(z.t<=0){G.zo.splice(i,1);z.fin&&z.fin()}}

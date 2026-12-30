@@ -5,10 +5,11 @@ const V={feu:3,feub:3,giv:3,givb:3,fou:3,ven:3,ton:2,os:4,tap:3},SEULS='griffe r
 // niveau général, placé après le limiteur (qui remonte le son tout seul), volontairement bas : il arrive en douceur, chacun monte ensuite s'il veut
 const NIVEAU=.2;let entree=0;
 const BOUCLE=16*4*60/112,PRE=.06;
-let gen,C=null,out,bus={},filtre,duckM,duckH,salle,B={},der={},voix={},M=null,ici=null,px=0,pz=0,grave=0;export const reg={v:.8,m:.6,muet:false,force:0,joue:false,titre:true,peril:0,boss:false,voile:false};
-try{const r=JSON.parse(localStorage.getItem('survivor-son')||'{}');for(const k of['v','m','muet'])if(k in r)reg[k]=r[k]}catch{}
+let gen,C=null,out,bus={},filtre,duckM,duckH,salle,B={},der={},voix={},M=null,ici=null,px=0,pz=0,grave=0;// g : général · m : musique · f : pouvoirs et moments forts · h : horde et petits sorts · u : menus. Tous de 0 à 1, .5 = réglage d'origine
+export const PISTES=['g','m','f','h','u'];export const reg={g:.5,m:.5,f:.5,h:.5,u:.5,muet:false,force:0,joue:false,titre:true,peril:0,boss:false,voile:false};
+try{const r=JSON.parse(localStorage.getItem('survivor-son')||'{}');if(r.x===2)PISTES.forEach(k=>{if(typeof r[k]==='number')reg[k]=Math.max(0,Math.min(1,r[k]))});reg.muet=!!r.muet}catch{}
 export function coupe(){reg.muet=!reg.muet;garde();return reg.muet}
-export function garde(){try{localStorage.setItem('survivor-son',JSON.stringify({v:reg.v,m:reg.m,muet:reg.muet}))}catch{}volume()}
+export function garde(){try{localStorage.setItem('survivor-son',JSON.stringify({x:2,...Object.fromEntries(PISTES.map(k=>[k,reg[k]])),muet:reg.muet}))}catch{}volume()}
 const G=(v,vers)=>{const g=C.createGain();g.gain.value=v;g.connect(vers);return g};
 export function eveille(){if(C){C.state==='suspended'&&C.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;C=new A();
   const k=C.createDynamicsCompressor();k.threshold.value=-14;k.knee.value=8;k.ratio.value=8;k.attack.value=.003;k.release.value=.16;gen=G(0,C.destination);k.connect(gen);out=G(1,k);filtre=C.createBiquadFilter();filtre.type='lowpass';filtre.frequency.value=19000;filtre.Q.value=.4;filtre.connect(out);
@@ -17,7 +18,13 @@ export function eveille(){if(C){C.state==='suspended'&&C.resume();return}const A
   const n=C.sampleRate*1.1|0,b=C.createBuffer(2,n,C.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*.35;d[i]=l*Math.exp(-i/n*6.5)}}salle=C.createConvolver();salle.buffer=b;salle.connect(G(.5,filtre));
   volume();const lis=f=>fetch('audio/'+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>C.decodeAudioData(b)).then(b=>B[f]=b).catch(()=>{});
   Promise.all([...SEULS,...POUV,...Object.entries(V).flatMap(([f,n])=>[...Array(n)].map((_,i)=>f+i))].map(lis)).then(()=>Promise.all(COUCHES.map(c=>lis('m_'+c)))).then(musique);setInterval(suit,120)}
-function volume(){if(!C)return;gen.gain.setTargetAtTime(reg.muet?0:NIVEAU,C.currentTime,entree?.06:1.6);entree=1;bus.horde.gain.value=reg.v*.8;bus.fort.gain.value=reg.v;bus.ui.gain.value=reg.v;bus.mus.gain.value=reg.m*1.15}
+// courbe : à l'oreille, le milieu du curseur sonne comme la moitié ; tout en haut, 4 fois l'origine en général, 2,5 fois par piste
+const courbe=(v,n)=>v<=0?0:Math.pow(v*2,n);
+function volume(){if(!C)return;const t=C.currentTime,d=entree?.05:1.6;gen.gain.setTargetAtTime(reg.muet?0:NIVEAU*courbe(reg.g,2),t,d);entree=1;for(const[b,k,o]of[['horde','h',.64],['fort','f',.8],['ui','u',.8],['mus','m',.69]])bus[b].gain.setTargetAtTime(o*courbe(reg[k],1.35),t,.05)}
+export function regle(k,v){reg[k]=v;if(v>0&&k==='g'&&reg.muet)reg.muet=false;garde()}
+export function origine(){PISTES.forEach(k=>reg[k]=.5);reg.muet=false;garde()}
+// un exemple de chaque piste, pour entendre ce qu'on règle
+export function essai(k){if(k==='f')fort('p_feu_feu',{vol:1,ecart:.3});else if(k==='h'){for(let i=0;i<5;i++)joue(i%2?'os':'feu',{vol:.4,dans:i*.09,ecart:0,max:9})}else if(k==='u')ui('clic',.6);else if(k==='g')ui('niveau',.6)}
 // où se passe l'événement en cours, et où est le joueur : donne le côté et la distance
 export const oreille=(x,z)=>{px=x;pz=z};export const place=(x,z)=>{ici=typeof x==='number'&&typeof z==='number'?[x,z]:null};
 // o : vol, ton, ecart (délai minimum), max (voix à la fois), bus, salle (réverbération), creux (0 à 1, baisse le reste), dans (retard)

@@ -1,6 +1,6 @@
 // Les trois autres esprits, même style que l'esprit de feu (singe.js) : seules changent la bête, les couleurs et la façon dont l'élément bouge.
 import * as T from 'three';
-import {aura,geo} from './singe.js';
+import {aura,geo} from './singe.js';import {gestes} from './gestes.js';
 const BETES={givre:{f:'belier',c1:'#bdf0ff',c2:'#2f9cff',l:'.25,.7,1.',m:[.2,.5,.0,0,0],tq:[0,.62,-.24],bt:[.02,.05,-.16,-.9,0,-.25,.9],bouge:'transformed*=1.+.012*sin(te*3.+d);'},
  foudre:{f:'lievre',c1:'#ffe98a',c2:'#a44cff',l:'.75,.4,1.',m:[.13,.52,-.02,-.12,-.2],ms:.82,tq:[0,.56,-.18],bt:[.05,.05,-.22,-.5,0,-.55,.85],bouge:'float s=floor(te*14.);transformed.x+=k*.05*sin(s*2.4+position.y*30.+d);transformed.z+=k*.05*cos(s*3.7+position.y*26.+d);'},
  vent:{f:'chouette',c1:'#d6ffee',c2:'#2fd8a4',l:'.35,1.,.75',m:[.15,.54,.04,-.1,-.16],ms:.88,tq:[0,.6,-.2],bt:[0,-.1,-.18,-.5,0,-.6,.8],bouge:'transformed.x+=k*(.06*sin(te*3.4-position.y*7.+d)+ve*.12);transformed.z+=k*.07*cos(te*2.7-position.y*6.+d);'}};
@@ -16,5 +16,5 @@ export function creeEsprit(el){const d=D[el],b=BETES[el];if(!d)return null;const
   const B=[-1,1].map(k=>{const a=groupe(k*.16,1,0);a.scale.x=k;P(a,'bras',peau);return a}),J=[-1,1].map(k=>{const j=groupe(k*.14,.52,0),o=groupe(0,0,0,j);o.scale.x=k;P(o,'jambe',peau);F.push([P(o,'genou',elem,0,-.37,.01),1]);return j});
   const q=groupe(...b.tq);P(q,'queue',peau);const bo=P(q,'bout',elem,...b.bt.slice(0,3));bo.rotation.set(b.bt[3],b.bt[4],b.bt[5]);F.push([bo,b.bt[6]]);
   const ail=[-1,1].map(k=>{const a=groupe(k*.07,.92,-.19);a.scale.x=k;for(const[r,l,w]of[[-.72,2.2,1.3],[-1.28,1.9,1.2],[-2,1.35,1]]){const o=P(a,'aile',plume,0,0,-.03);o.rotation.z=r;o.scale.set(w*1.15,l,.6)}return a}),au=aura(g,b.c1,b.c2);
-  return{g,maj(t,v=0,niv=0,plein=0){const e=1+.2*niv+.32*plein;temps.value=t*(1+plein*.6);vent.value=-v*.5;au(t,e);ail.forEach((a,i)=>{const k=i?1:-1;a.rotation.y=k*(.18+.34*Math.sin(t*(6+3*plein)));a.scale.set(k*(.8+.2*e),.8+.2*e,1)});F.forEach(([o,s],i)=>o.scale.setScalar(s*(i<2?1+(e-1)*.7:1+(e-1)*.5)));tete.rotation.set(Math.sin(t*2.3)*.05,Math.sin(t*1.1)*.1,Math.sin(t*1.7)*.07);
-    B.forEach((a,i)=>{const k=i?1:-1;a.rotation.z=k*(.2+.25*Math.sin(t*3.1+i)+Math.min(.7,v*.7));a.rotation.x=Math.sin(t*2.4+i*2)*.25});J.forEach((j,i)=>{j.rotation.x=.1+Math.sin(t*3.6+i*2.6)*.26+v*.5});q.rotation.y=Math.sin(t*2.2)*.3}}}
+  return{g,maj(t,v=0,niv=0,plein=0,A=null){const e=1+.2*niv+.32*plein;temps.value=t*(1+plein*.6);vent.value=-v*.5;au(t,e);ail.forEach((a,i)=>{const k=i?1:-1;a.rotation.y=k*(.18+.34*Math.sin(t*(6+3*plein)));a.scale.set(k*(.8+.2*e),.8+.2*e,1)});F.forEach(([o,s],i)=>o.scale.setScalar(s*(i<2?1+(e-1)*.7:1+(e-1)*.5)));
+    gestes(el,{B,J,tete,g,ail},t,v,plein,A);q.rotation.y=Math.sin(t*2.2)*.3}}}

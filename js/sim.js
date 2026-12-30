@@ -42,7 +42,7 @@ function carte(G){
 /* ---------- statistiques ---------- */
 function calc(G){
   const C=CLASSES[G.cls],o=k=>G.obj[k]||0,q=k=>G.pas[k]||0,e={},P={};Object.entries(G.eq).forEach(([slot,p])=>{if(p.rar==='legendaire')P[slot]=true;Object.entries(p.st).forEach(([k,v])=>e[k]=(e[k]||0)+v)});const E=k=>e[k]||0;
-  G.S={P,dmg:1+E('dmg'),zone:1+o('loupe')*.18+E('zone'),duree:1,cad:1+o('ressort')*.22+E('cad'),nb:P.coiffe?1:0,fus:1+o('puiss')*.4,echo:o('echo'),reste:0,
+  G.S={P,dmg:1+E('dmg'),zone:1+o('loupe')*.18+E('zone'),duree:1,cad:1+o('ressort')*.22+E('cad'),nb:P.coiffe?1:0,fus:1+o('puiss')*.34,echo:o('echo'),reste:0,
     pv:C.pv+q('coeur')*35+E('pv'),regen:.15+q('coeur')*.35+E('regen'),vit:C.vit*(1+q('bottes')*.09+E('vit')),rech:2.3/(1+q('bottes')*.15),aimant:3.6,crit:.05+E('crit'),arm:C.arm+E('arm')}}
 const forme=(m,f)=>m.f.includes(f),aForme=(G,f)=>G.mains.some(m=>forme(m,f));
 export const nbDe=(G,m)=>m.rang+G.S.nb;
@@ -58,9 +58,13 @@ function amas(G,r,rz){ // point le plus dense à portée, sur un échantillon
 
 /* ---------- coups et essences ---------- */
 function touche(G,e,d,s,o={}){
-  if(e.mort||e.dort&&!(e.dort=false,ev(G,'reveil',e.x,e.z),true))return;
+  if(e.mort)return;
+  // un boss qu'on tire du sommeil se dresse d'abord : rien ne le blesse pendant ce temps
+  if(e.dort)reveille(G,e);if(e.eveil>G.t)return;
   const S=G.S,p=G.p;let m=S.dmg;if(s&&s.fus&&e.elite)m*=2;
   const crit=rnd(G)<S.crit;if(crit)m*=2;d=d*m*(.92+rnd(G)*.16);
+  // face à un boss, les pouvoirs ne dépassent jamais une part de sa vie toutes les 2,5 secondes
+  if(e.boss&&s&&(s.fus||s.id==='bulle'||s.id==='bombe')){if(!(e.fwT>G.t)){e.fwT=G.t+2.5;e.fw=0}d=Math.min(d*.8,Math.max(0,e.pvm*.11*(G.js.length>1?1.3:1)-e.fw));e.fw+=d;if(d<=0)return}
   e.pv-=d;e.hit=.13;if(s){G.degats[s.id]=(G.degats[s.id]||0)+d}
   ev(G,'coup',e,d,crit,o.muet?1:0,s&&s.id);
   if(o.pousse&&!e.boss){const k=o.pousse*(e.elite||e.belier?.2:ENNEMIS[e.k].lourd?.35:1)/Math.max(.6,e.r*1.6),l=hyp(o.dx,o.dz)||1;e.kx+=o.dx/l*k;e.kz+=o.dz/l*k}
@@ -68,6 +72,7 @@ function touche(G,e,d,s,o={}){
   // une fusion coupe l'attaque en préparation du gardien
   if(e.boss&&s&&s.fus&&e.act&&!(e.stT>G.t)){e.act=null;e.repos=1.1;e.stT=G.t+5;ev(G,'stop',e.x,e.z)}
   if(e.pv<=0)tue(G,e,s)}
+function reveille(G,e){e.dort=false;e.eveil=G.t+1.5;e.repos=1.5;ev(G,'reveil',e.x,e.z)}
 function gele(G,e,t){if(e.mort)return;e.gel=Math.max(e.gel,(e.boss?t*.3:e.elite?t*.5:t)*G.S.duree);ev(G,'gel',e.x,e.z,e.r)}
 function statut(G,e,d,s){if(e.mort)return;const D=G.S.duree;
   if(s.els.includes('feu')){e.feu=3*D;e.feuD=Math.max(e.feuD||0,d*(s.fus?.12:.34));e.feuS=s;e.feuJ=G.J}
@@ -138,7 +143,7 @@ function viser(G,vx,vz){const p=G.p;if(vx==null){const f=G.failles.find(f=>f.pv>
   const dx=vx-p.x,dz=vz-p.z,d=hyp(dx,dz)||1,k=Math.min(1,15/d);return{x:p.x+dx*k,z:p.z+dz*k,a:atan2(dz,dx)}}
 export const rayonF=(G,k,q)=>FUSIONS[k].r*G.S.zone*(.85+.15*q)*(G.pf==='gean'?1.5:1);
 function fusionne(G,V,q,force=1,echo=0){
-  const p=G.p,k=cleF(G),F=FUSIONS[k],r=rayonF(G,k,q),d=(44+G.niv*10)*(G.pf==='gean'?1.25:1)*G.S.fus*(q*(1+.3*(q-1)))*force,s={id:k,els:k.split('+'),fus:1},vus=new Set(),D=G.S.duree,c=F.c,{x,z,a}=V;
+  const p=G.p,k=cleF(G),F=FUSIONS[k],r=rayonF(G,k,q),d=(38+G.niv*8.6)*(G.pf==='gean'?1.2:1)*G.S.fus*(q*(1+.18*(q-1)))*force,s={id:k,els:k.split('+'),fus:1},vus=new Set(),D=G.S.duree,c=F.c,{x,z,a}=V;
   ev(G,'fusionne',k,x,z,x,z,q,echo);p.inv=Math.max(p.inv,echo?0:.35);
   switch(k){
     case'feu+feu':G.co.push({J:G.J,x,z,t:.8,t0:.8,r,d:d*1.9,s,c,gros:1,br:()=>brise(G,x,z,r,q,vus)});break;
@@ -314,7 +319,7 @@ function monde(G,dt){
     if(e.gel>0){e.gel-=dt;continue}
     const dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz)||.01;if(d<4.8)enc+=e.elite||e.boss?4:1;
     if(e.fuit){fuit(G,e,dt,d,dx,dz);continue}if(e.ru){e.x+=e.ru.c*10.5*dt;e.z+=e.ru.s*10.5*dt;e.ph+=dt*3;e.vie-=dt;if(d<e.r+.45&&p.roul<=0&&!((e.ct||0)>G.t)){e.ct=G.t+.8;blesse(G,e.atk*1.2,e)}if(e.vie<=0)e.mort=true;continue}
-    if(e.dort){if(d<13){e.dort=false;ev(G,'reveil',e.x,e.z)}continue}
+    if(e.dort){if(d<13)reveille(G,e);continue}
     if(e.boss&&!bossIA(G,e,dt,d))continue;
     let v=e.v*(e.froid>0?.62:1)*(e.lent>0?.5:1)*(e.boss&&e.final?1.2:1),vx=dx/d,vz=dz/d;if(e.aveugle>0){const a=e.ph*TAU+G.t*2;vx=cos(a);vz=sin(a);v*=.5}
     const D=ENNEMIS[e.k];e.cd-=dt;
@@ -358,7 +363,7 @@ function monde(G,dt){
     if(L.k==='pierre'&&d<2.6){L.pris=true;ev(G,'pierre',L);G.pierres.push(L.el)}
     if(L.k==='source'&&d<2.2&&p.pv<S.pv*.9){L.pris=true;ev(G,'boit',L);soigne(G,S.pv*.5)}
     if(L.k==='repaire'&&!G.boss&&!L.ne&&d<42&&G.phase==='horde'){L.ne=true;G.boss=nait(G,carteG(G).boss,L.x,L.z,{dort:true})}}
-  if(G.boss&&G.boss.dort){const m=G.t/60;G.boss.pvm=G.boss.pv=ENNEMIS[G.boss.k].pv*(.7+m*.42+m*m*.09)}
+  if(G.boss&&G.boss.dort){const m=G.t/60;G.boss.pvm=G.boss.pv=ENNEMIS[G.boss.k].pv*(.95+m*.42+m*m*.09)}
   if(G.en.some(e=>e.mort))G.en=G.en.filter(e=>!e.mort)}
 // empreinte de la partie, pour vérifier que les deux ordinateurs sont d'accord
 export const empreinte=G=>{let h=G.rng|0;const a=v=>h=Math.imul(h^(v*1024|0),16777619);a(G.t);a(G.en.length);for(const j of G.js){a(j.p.x);a(j.p.z);a(j.p.pv)}for(const e of G.en){a(e.x);a(e.z);a(e.pv)}return h>>>0};

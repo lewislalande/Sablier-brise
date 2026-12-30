@@ -3,6 +3,7 @@
 // Aura commune : liseré de lumière, halo, ailes faites de l'élément, éclats en orbite. Seules les couleurs changent d'un esprit à l'autre.
 // Repère : pieds à y=0, il regarde vers +z.
 import * as T from 'three';
+import {gestes} from './gestes.js';
 let D=null;const lit=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
 export function geo(o){const g=new T.BufferGeometry(),p=lit(o.p,Int16Array),q=new Float32Array(p.length);for(let i=0;i<p.length;i++)q[i]=p[i]/32767*o.e;const c=lit(o.c,Uint8Array),l=new Float32Array(c.length),k=new T.Color();for(let i=0;i<c.length;i+=3){k.setRGB(c[i]/255,c[i+1]/255,c[i+2]/255,T.SRGBColorSpace);l[i]=k.r;l[i+1]=k.g;l[i+2]=k.b}g.setAttribute('position',new T.BufferAttribute(q,3));const n=lit(o.m,Int8Array);for(let i=0;i<n.length;i+=3)if(!n[i]&&!n[i+1]&&!n[i+2])n[i+1]=127;g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('color',new T.BufferAttribute(l,3));g.setIndex(new T.BufferAttribute(lit(o.i,Uint16Array),1));return g}
 export async function chargeSinge(av=()=>{}){const x=await(await fetch('modeles/singe.json')).text();av(x.length);const j=JSON.parse(x),G={};for(const k in j)G[k]=geo(j[k]);D=G}
@@ -26,5 +27,5 @@ export function creeSinge(){if(!D)return null;const g=new T.Group(),temps={value
   const ail=[-1,1].map(k=>{const a=groupe(k*.07,.92,-.17);a.scale.x=k;for(const[r,l,w]of[[-.72,2.35,1.15],[-1.28,2.05,1.05],[-2.0,1.4,.9]]){const o=P(a,'mecheD',plume,0,0,-.02);o.rotation.z=r;o.scale.set(w*1.25,l*1.12,.5)}return a});
   const au=aura(g,'#ffb43c','#ff5a12');
   // t : temps, v : vitesse, niv : 0 à 2 évolutions, plein : pouvoir prêt
-  return{g,maj(t,v=0,niv=0,plein=0){const e=1+.2*niv+.32*plein;temps.value=t*(1+plein*.6);au(t,e);ail.forEach((a,i)=>{const k=i?1:-1;a.rotation.y=k*(.18+.34*Math.sin(t*(6+3*plein)));a.scale.set(k*(.8+.2*e),.8+.2*e,1)});vent.value=-v*.5;F.forEach(([o,s],i)=>o.scale.setScalar(s*(i<2?e:1+(e-1)*.55)));tete.rotation.set(Math.sin(t*2.3)*.05,Math.sin(t*1.1)*.1,Math.sin(t*1.7)*.07);
-    B.forEach((b,i)=>{const k=i?1:-1;b.rotation.z=k*(.2+.25*Math.sin(t*3.1+i)+Math.min(.7,v*.7));b.rotation.x=Math.sin(t*2.4+i*2)*.25});J.forEach((j,i)=>{j.rotation.x=.1+Math.sin(t*3.6+i*2.6)*.26+v*.5});q.rotation.y=Math.sin(t*2.2)*.35;q.rotation.x=Math.sin(t*1.6)*.2}}}
+  return{g,maj(t,v=0,niv=0,plein=0,A=null){const e=1+.2*niv+.32*plein;temps.value=t*(1+plein*.6);au(t,e);ail.forEach((a,i)=>{const k=i?1:-1;a.rotation.y=k*(.18+.34*Math.sin(t*(6+3*plein)));a.scale.set(k*(.8+.2*e),.8+.2*e,1)});vent.value=-v*.5;F.forEach(([o,s],i)=>o.scale.setScalar(s*(i<2?e:1+(e-1)*.55)));
+    gestes('feu',{B,J,tete,g,ail},t,v,plein,A);q.rotation.y=Math.sin(t*2.2)*.35;q.rotation.x=Math.sin(t*1.6)*.2}}}

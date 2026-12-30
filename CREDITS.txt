@@ -4,3 +4,4 @@ Grondecorne : personnage et animations Mixamo (Adobe).
 Araignees et sons : repris du Sablier Brise.
 Rendu : three.js 0.160.0 (MIT).
 Esprit de feu : modele 3D d apres un dessin fourni par Lewis.
+Esprits de givre, de foudre et de vent : modeles originaux du jeu, dans le meme style.

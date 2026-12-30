@@ -8,6 +8,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {Effets,col,passeOndes} from './effets.js';
 import {creeSinge,chargeSinge} from './singe.js';
+import {creeEsprit,chargeEsprits} from './esprits.js';
 import {RARETES,ENNEMIS,CLASSES,ESSENCES,ELEMENTS,FUSIONS,RAYON,SORTS} from './data.js';
 import {visee,rayonF,cleF,pret,centre,lies} from './sim.js';import {I as TRAITS} from './icones.js';import {BULLES} from './data.js';
 import * as son from './son.js';
@@ -29,7 +30,7 @@ export async function charge(canvas,canvas2,progres){
   addEventListener('resize',taille);taille();
   let recu=0;const TOT=3.62e6,av=n=>{recu+=n;progres(Math.min(.97,recu/TOT))};
   const [kn,ra,wa,a1,a2,...H]=await Promise.all([glb('knight',av),glb('ranger',av),glb('warrok',av),glb('anim1',av),glb('anim2',av),...['araignee','rodeur','guerrier','mage','veuve'].map(k=>lire('modeles/'+k+'.json',av).then(t=>[k,JSON.parse(t)]))]);
-  await chargeSinge();M.knight=kn;M.ranger=ra;M.warrok=wa;M.clips=[...a1.animations,...a2.animations];await Promise.all(H.map(([k,j])=>prepare(k,j)));
+  await Promise.all([chargeSinge(),chargeEsprits()]);M.knight=kn;M.ranger=ra;M.warrok=wa;M.clips=[...a1.animations,...a2.animations];await Promise.all(H.map(([k,j])=>prepare(k,j)));
   gemO=new T.OctahedronGeometry(.17,0);gemO.scale(1,1.5,1);gemM=new T.InstancedMesh(gemO,new T.MeshBasicMaterial(),320);
   const fl=new T.ConeGeometry(.09,.95,5);fl.rotateZ(-Math.PI/2);flM=new T.InstancedMesh(fl,new T.MeshBasicMaterial(),500);
   const la=new T.OctahedronGeometry(1,0);la.scale(1.5,.07,.34);laM=new T.InstancedMesh(la,new T.MeshBasicMaterial(),160);coM=new T.InstancedMesh(new T.IcosahedronGeometry(.6,0),new T.MeshBasicMaterial(),80);
@@ -94,7 +95,7 @@ const ELF=[0,1].map(()=>[0,1].map(()=>{const racine=new T.Group(),g=new T.Group(
   const w=new T.CircleGeometry(.27,14),W=[-1,1].map(k=>{const o=new T.Group();o.position.set(k*.06,0,-.13);const a=new T.Mesh(w,aile);a.position.set(k*.24,.12,0);a.scale.set(1,.62,1);a.rotation.z=k*.5;const b=new T.Mesh(w,aile);b.position.set(k*.18,-.12,0);b.scale.set(.7,.42,1);b.rotation.z=-k*.4;o.add(a,b);g.add(o);return o});
   const or=new T.MeshBasicMaterial({color:'#ffcf5a'}),cour=new T.Group();for(let i=0;i<7;i++){const a=i/7*6.283,o=new T.Mesh(new T.ConeGeometry(.045,.2,4),or);o.position.set(Math.cos(a)*.19,.27,Math.sin(a)*.19);cour.add(o)}{const o=new T.Mesh(new T.TorusGeometry(.19,.028,6,18),or);o.rotation.x=Math.PI/2;o.position.y=.18;cour.add(o)}g.add(cour);
   const plume=new T.MeshBasicMaterial({transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}),W2=[-1,1].map(k=>{const o=new T.Group();o.position.set(k*.05,.02,-.16);for(let i=0;i<3;i++){const a=new T.Mesh(w,plume);a.position.set(k*(.34-.05*i),.26-.2*i,-.02*i);a.scale.set(1.35-.25*i,.42,1);a.rotation.z=k*(.75-.55*i);o.add(a)}g.add(o);return o});
-  return{g:racine,corps:g,singe:null,hab,W,tr:[],cour,W2,plume}}));
+  return{g:racine,corps:g,esp:{},hab,W,tr:[],cour,W2,plume}}));
 function parure(G,m,o,x,y,z,i){const S=FX.sol,A=FX.air,c=col(ELEMENTS[m.el].c),f=k=>m.f.includes(k);
   if(f('cour')){const r=2*G.S.zone;S.add(x,.07,z,2.5*G.S.zone,2.5*G.S.zone,-time*3,col('#ff7a1e'),.4,13,-time*.8%1,.6);for(let j=0;j<5;j++){const a=time*4.6+j*1.257;A.add(x+Math.cos(a)*r,1.1,z+Math.sin(a)*r,.7,1.05,0,c,1,21,time*2+j*.3,0)}}
   if(f('siph'))S.add(x,.07,z,3.2,3.2,-time*7,c,.4,13,-time*1.2%1,.6);
@@ -102,8 +103,8 @@ function parure(G,m,o,x,y,z,i){const S=FX.sol,A=FX.air,c=col(ELEMENTS[m.el].c),f
   if(f('gard')&&i===G.mains.indexOf(m)){const k=1-Math.max(0,G.gaT)/3.4;S.add(G.p.x,.06,G.p.z,1.4+k*1.4,1.4+k*1.4,time*.8,c,.25+.4*k,7)}
   if(f('bris')||f('lanc'))A.add(x,y-.1,z,.95,.95,-time*1.2,c,.7,11)}
 function elfes(G,dt,mode){const S=FX.sol,A=FX.air,p=G.p,vit=mode==='titre',q=pret(G),dbl=!vit&&q>=1;ELF[G.J.i].forEach((L,i)=>{if(!L.g.parent)sc.add(L.g);const o=G.elfes[i],m=G.mains[i],c=col(ELEMENTS[m.el].c),w=Math.sin(time*(3+i*.4)+i*2)*.12;L.g.visible=!p.mort;if(p.mort)return;
-    let x=o.x,z=o.z,y=(G.epaule?1.75:1.55)+w,e=vit?.95:1.45;L.pr=(L.pr||0)+((dbl?1:0)-(L.pr||0))*Math.min(1,dt*9);const P=L.pr,C0=centre(G);if(P>.01){const a=time*9+i*Math.PI,q1=.62;x+=(C0.x+Math.cos(a)*q1-x)*P;z+=(C0.z+Math.sin(a)*q1-z)*P;y+=.35*P;e*=1+.75*P}if(vit){x=p.x+(i?1:-1)*(m.el==='feu'?1.08:.85);z=p.z+.25;y=1.5+w}
-    const k=Math.min(1,m.ch),su=Math.max(0,m.ch-1),sp=o.sp||0;L.g.position.set(x,y,z);L.g.scale.setScalar(e*(1+.15*su));L.g.rotation.set(vit?0:-.5+Math.min(.4,sp*.02),vit?0:Math.max(-.7,Math.min(.7,(o.vx||0)*.05)),-Math.max(-.5,Math.min(.5,(o.vx||0)*.03)));const feu=m.el==='feu';if(feu&&!L.singe){L.singe=creeSinge();if(L.singe)L.g.add(L.singe.g)}L.corps.visible=!feu||!L.singe;if(L.singe){L.singe.g.visible=feu;if(feu)L.singe.g.scale.setScalar(vit?.62:.84),L.singe.g.position.y=vit?-.6:-.8,L.singe.maj(time+i*3,Math.min(1,sp/22),m.f?m.f.length:0,P)}L.hab.color.copy(c).multiplyScalar(.72+.5*P);const b=Math.sin(time*(G.furie>0?60:34)+i)*.75;L.W[0].rotation.y=b;L.W[1].rotation.y=-b;const nf=m.f?m.f.length:0;L.cour.visible=nf>0;L.W2.forEach((o,n)=>{o.visible=nf>1;o.rotation.y=(n?-1:1)*Math.sin(time*9+i)*.45});L.plume.color.copy(c);if(!vit&&nf)parure(G,m,o,x,y,z,i);
+    let x=o.x,z=o.z,y=(G.epaule?1.75:1.55)+w,e=vit?.95:1.45;L.pr=(L.pr||0)+((dbl?1:0)-(L.pr||0))*Math.min(1,dt*9);const P=L.pr,C0=centre(G);if(P>.01){const a=time*4+i*Math.PI;x+=(C0.x+(i?1:-1)*(1.2+.12*Math.sin(time*5))-x)*P;z+=(C0.z+Math.sin(a)*.22-z)*P;y+=.35*P;e*=1+.75*P}if(vit){x=p.x+(i?1:-1)*1.08;z=p.z+.25;y=1.5+w}
+    const k=Math.min(1,m.ch),su=Math.max(0,m.ch-1),sp=o.sp||0;L.g.position.set(x,y,z);L.g.scale.setScalar(e*(1+.15*su));L.g.rotation.set(vit?0:-.5+Math.min(.4,sp*.02),vit?0:Math.max(-.7,Math.min(.7,(o.vx||0)*.05)),-Math.max(-.5,Math.min(.5,(o.vx||0)*.03)));if(!L.esp[m.el]){const q=m.el==='feu'?creeSinge():creeEsprit(m.el);if(q){L.esp[m.el]=q;L.g.add(q.g)}}const E=L.esp[m.el];L.corps.visible=!E;for(const q in L.esp)L.esp[q].g.visible=q===m.el;if(E){E.g.scale.setScalar(vit?.62:.84);E.g.position.y=vit?-.6:-.8;E.maj(time+i*3,Math.min(1,sp/22),m.f?m.f.length:0,P)}L.hab.color.copy(c).multiplyScalar(.72+.5*P);const b=Math.sin(time*(G.furie>0?60:34)+i)*.75;L.W[0].rotation.y=b;L.W[1].rotation.y=-b;const nf=m.f?m.f.length:0;L.cour.visible=nf>0;L.W2.forEach((o,n)=>{o.visible=nf>1;o.rotation.y=(n?-1:1)*Math.sin(time*9+i)*.45});L.plume.color.copy(c);if(!vit&&nf)parure(G,m,o,x,y,z,i);
     const r=.85+.55*k+su*.5+(dbl?.12*Math.sin(time*11):0);A.add(x,y,z-.3,r,r,0,c,.22+.24*k,0);S.add(x,.05,z,.6,.6,0,noir,.4,9,0,0);
     if(vit)return;L.tr.unshift([x,y-.1,z]);if(L.tr.length>9)L.tr.pop();for(let j=1;j<L.tr.length;j++){const a=L.tr[j-1],d=L.tr[j],f=(1-j/9);FX.fil.add(a[0],a[1],a[2],d[0],d[1],d[2],.75*f*(sp>9?1.4:.6),c,.8*f*(sp>9?1:.45))}
     if(sp>9)S.add(x,.07,z,1.2*G.S.zone,1.2*G.S.zone,-time*14,c,.55,13,-time*2%1,.6);if(G.furie>0){S.add(x,.08,z,2,2,time*6,col('#ff9af0'),.8,7);if(R()<dt*20)FX.gerbe(x,z,1,'#ff9af0',4,.18,{y})}if(R()<dt*(3+8*k))FX.gerbe(x,z,1,ELEMENTS[m.el].c,.9,.1,{y,g:3,d:.5})});

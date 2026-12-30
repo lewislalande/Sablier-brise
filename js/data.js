@@ -2,26 +2,26 @@
 export const DUREE=600;            // secondes avant le retour de Grondecorne
 export const RAYON=88;             // rayon de la carte, en mètres
 
-// un elfe, un élément : chacun a un petit sort automatique
+// un esprit, un élément : chacun a un petit sort automatique
 export const ELEMENTS={
   feu:{n:'Feu',c:'#ffa21e',ic:'feu',sort:'Boule de feu',d:'Vole vers les ennemis proches, explose et brûle',cd:.8,dmg:13},
   givre:{n:'Givre',c:'#8fdcff',ic:'givre',sort:'Éclats de givre',d:'Jaillissent en cercle, ralentissent, puis gèlent',cd:.95,dmg:8},
   foudre:{n:'Foudre',c:'#c79bff',ic:'foudre',sort:'Arc de foudre',d:'Rebondit d’ennemi en ennemi',cd:.75,dmg:11},
-  vent:{n:'Vent',c:'#7dffbe',ic:'souffle',sort:'Lame de vent',d:'Tournoie autour de l’elfe et repousse la horde',cd:.85,dmg:12},
+  vent:{n:'Vent',c:'#7dffbe',ic:'souffle',sort:'Lame de vent',d:'Tournoie autour de l’esprit et repousse la horde',cd:.85,dmg:12},
 };
 export const ESSENCES=ELEMENTS;
 export const paire=(a,b)=>[a,b].sort().join('+');
 // vis : où part la fusion (point visé, ligne vers le viseur, autour de toi, suit le viseur)
 export const FUSIONS={
   'feu+feu':{n:'Météore',c:'#ffa21e',ic:'comete',vis:'point',r:5.2,d:'Un rocher en feu s’écrase où tu cliques'},
-  'feu+foudre':{n:'Lance de plasma',c:'#ffb8e0',ic:'lame',vis:'point',r:1.2,rv:9,d:'Un long rayon tourne autour de tes elfes'},
+  'feu+foudre':{n:'Lance de plasma',c:'#ffb8e0',ic:'lame',vis:'point',r:1.2,rv:9,d:'Un long rayon tourne autour de tes esprits'},
   'feu+givre':{n:'Chaudière',c:'#ffe3c2',ic:'forge',vis:'point',r:5,d:'Une vapeur aveugle la horde, puis tout explose'},
   'feu+vent':{n:'Tornade de flammes',c:'#ffc04a',ic:'ressort',vis:'suit',r:3.8,d:'Une tornade aspire et brûle, elle suit ta souris'},
   'foudre+foudre':{n:'Colère du ciel',c:'#c79bff',ic:'foudre',vis:'point',r:6,d:'L’éclair saute sur plus de vingt ennemis'},
   'foudre+givre':{n:'Cage d’orage',c:'#b3c4ff',ic:'oeil',vis:'point',r:5.2,d:'La horde gèle et se relaie l’éclair'},
   'foudre+vent':{n:'Œil du cyclone',c:'#a6e0ff',ic:'courroux',vis:'point',r:8,d:'Un cyclone rassemble la horde sous la foudre'},
   'givre+givre':{n:'Glaciation',c:'#8fdcff',ic:'givre',vis:'point',r:1.7,rv:8,d:'Des pics de glace jaillissent en étoile'},
-  'givre+vent':{n:'Blizzard',c:'#c4fff0',ic:'cri',vis:'point',r:9.5,d:'Une onde glaciale part de tes elfes et fige tout'},
+  'givre+vent':{n:'Blizzard',c:'#c4fff0',ic:'cri',vis:'point',r:9.5,d:'Une onde glaciale part de tes esprits et fige tout'},
   'vent+vent':{n:'Trombe',c:'#7dffbe',ic:'entrave',vis:'point',r:7,d:'Tout est aspiré, puis projeté au loin'},
 };
 // couleurs et noms par identifiant de dégâts
@@ -29,13 +29,13 @@ export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'
 
 // bulles à attraper avec les elfes
 export const BULLES={
-  gel:{n:'Tout gelé',ic:'givre',c:'#8fdcff',p:1},boum:{n:'Boum',ic:'comete',c:'#ffa21e',p:1.2},furie:{n:'Elfes en furie',ic:'courroux',c:'#ff9af0',p:1.1},
+  gel:{n:'Tout gelé',ic:'givre',c:'#8fdcff',p:1},boum:{n:'Boum',ic:'comete',c:'#ffa21e',p:1.2},furie:{n:'Esprits en furie',ic:'courroux',c:'#ff9af0',p:1.1},
   aimant:{n:'Aimant',ic:'aimant',c:'#ffd257',p:.8},soin:{n:'Soin',ic:'soin',c:'#9be88a',p:.7},
 };
 // améliorations : peu nombreuses, chacune se voit en jeu. n : légende de l'image, d : détail pour la pause
 export const OBJETS={
   puiss:{n:'Puissance',ic:'comete',max:4,d:'Ton pouvoir fait plus de dégâts'},
-  ressort:{n:'Cadence',ic:'ressort',max:4,d:'Tes elfes se chargent plus vite'},
+  ressort:{n:'Cadence',ic:'ressort',max:4,d:'Tes esprits se chargent plus vite'},
   loupe:{n:'Ampleur',ic:'loupe',max:4,d:'Tous tes sorts touchent plus large'},
   echo:{n:'Écho',ic:'cri',max:2,d:'Ton pouvoir se répète, à la moitié de sa force'},
   bulles:{n:'Bulles de pouvoir',ic:'oeil',max:3,d:'Les bulles apparaissent plus souvent, et plus de bulles à la fois'},
@@ -49,10 +49,10 @@ export const RANGMAX=6;
 // évolutions : aux rangs 2 et 5, l'elfe prend une des formes de son élément. Le pouvoir en prend une au rang 2.
 export const PALIERS=[2,5];
 export const FORMES={
-  feu:{frag:{n:'Fragmentation',ic:'comete',d:'Chaque boule éclate en trois autres'},bras:{n:'Brasier',ic:'forge',d:'Le sol reste en feu'},cour:{n:'Couronne de feu',ic:'ressort',d:'Des flammes tournent autour de l’elfe'}},
+  feu:{frag:{n:'Fragmentation',ic:'comete',d:'Chaque boule éclate en trois autres'},bras:{n:'Brasier',ic:'forge',d:'Le sol reste en feu'},cour:{n:'Couronne de feu',ic:'ressort',d:'Des flammes tournent autour de l’esprit'}},
   givre:{lanc:{n:'Lances de glace',ic:'lame',d:'De grandes lances transpercent la horde'},bris:{n:'Brise-glace',ic:'prisme',d:'Un ennemi gelé qui meurt gèle ses voisins'},gard:{n:'Garde de givre',ic:'cape',d:'Une onde gèle tout autour de toi'}},
   foudre:{orag:{n:'Orage',ic:'courroux',d:'La foudre tombe du ciel'},ramu:{n:'Ramure',ic:'souffle',d:'L’éclair se divise'},surt:{n:'Surtension',ic:'foudre',d:'Les ennemis foudroyés explosent'}},
-  vent:{reto:{n:'Boomerang',ic:'roulade',d:'Les lames reviennent vers l’elfe'},siph:{n:'Siphon',ic:'entrave',d:'L’elfe attire les ennemis'},faux:{n:'Grande faux',ic:'cri',d:'Un coup circulaire fauche tout autour'}},
+  vent:{reto:{n:'Boomerang',ic:'roulade',d:'Les lames reviennent vers l’esprit'},siph:{n:'Siphon',ic:'entrave',d:'L’esprit attire les ennemis'},faux:{n:'Grande faux',ic:'cri',d:'Un coup circulaire fauche tout autour'}},
 };
 export const POUVOIRS={gean:{n:'Colosse',ic:'loupe',d:'Un pouvoir gigantesque'},rafa:{n:'Rafale',ic:'souffle',d:'Le pouvoir frappe à trois endroits'},sill:{n:'Sillage',ic:'forge',d:'Le sol reste dangereux après le pouvoir'}};
 // Raretés du butin. m : puissance · p : chances selon la source, en %
@@ -66,7 +66,7 @@ export const STATS={crit:['de coups critiques',1],arm:['aux dégâts reçus',0],
 export const direStat=(k,v)=>k==='arm'?`−${String(v).replace('.',',')} ${STATS[k][0]}`:`+${STATS[k][1]?Math.round(v*100)+'\u00a0%':String(Math.round(v*10)/10).replace('.',',')} ${STATS[k][0]}`;
 // six emplacements ; une pièce légendaire a en plus un pouvoir unique
 export const EQUIP={
-  coiffe:{n:'Coiffe',ic:'coiffe',st:'crit',v:.05,noms:['Coiffe de moissonneur','Heaume du veilleur','Heaume cornu'],leg:'Couronne de Grondecorne',pouv:'Chaque elfe lance un projectile de plus'},
+  coiffe:{n:'Coiffe',ic:'coiffe',st:'crit',v:.05,noms:['Coiffe de moissonneur','Heaume du veilleur','Heaume cornu'],leg:'Couronne de Grondecorne',pouv:'Chaque esprit lance un projectile de plus'},
   cape:{n:'Cape',ic:'cape',st:'arm',v:1,noms:['Cape de brume','Cape cloutée','Manteau d’écailles'],leg:'Cape du passeur',pouv:'Ta roulade laisse une explosion derrière toi'},
   amulette:{n:'Amulette',ic:'amulette',st:'regen',v:.5,noms:['Amulette de sève','Cœur d’ambre','Larme d’Ombelle'],leg:'Dernier souffle d’Orvane',pouv:'Une fois par partie, tu te relèves avec la moitié de tes PV'},
   anneau:{n:'Anneau',ic:'anneau',st:'dmg',v:.09,noms:['Anneau d’ocre','Anneau gravé','Sceau de la Faille'],leg:'Anneau des jumeaux',pouv:'Un pouvoir sur quatre part deux fois'},

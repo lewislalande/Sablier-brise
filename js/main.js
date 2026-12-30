@@ -120,10 +120,10 @@ let image=0;
 function boucle(t){requestAnimationFrame(boucle);image=performance.now();const dt=Math.min(.05,(t-der)/1000||0);der=t;if(!G)return;
   if(etat==='titre'){for(const e of G.en)e.ph+=dt*.5;vue.dessine(G,dt,'titre');return}
   if(ouvert==='choix'&&!G.choix)ferme();
-  if(cad){avance(dt);if(!cad)return;if(G.ev.length)annonces();vue.dessine(G,dt,'jeu');vue.mesure(dt);hud(dt);etatDuo();
+  if(cad){avance(dt);if(!cad)return;if(G.ev.length)annonces();vue.lisse(G,acc*60,()=>vue.dessine(G,dt,'jeu'));vue.mesure(dt);hud(dt);etatDuo();
     if(G.choix&&G.nc!==fait&&ouvert!=='choix'&&!G.fin){garde=performance.now()+450;choixH()}if(G.fin&&G.finT<=0&&ouvert!=='fin')fin();return}
-  if(!ouvert){acc+=dt*vue.ralenti();const I=entree();let n=0;while(acc>=1/60&&n<4){step(G,I,1/60);I.roule=I.fus=false;roule=fus=false;acc-=1/60;n++}if(n>=4)acc=0;
-    if(G.ev.length)annonces();vue.dessine(G,dt*vue.ralenti(),'jeu');vue.mesure(dt);hud(dt);
+  if(!ouvert){acc+=dt*vue.ralenti();const I=entree();let n=0;while(acc>=1/60&&n<4){vue.marque(G);step(G,I,1/60);I.roule=I.fus=false;roule=fus=false;acc-=1/60;n++}if(n>=4)acc=0;
+    if(G.ev.length)annonces();vue.lisse(G,acc*60,()=>vue.dessine(G,dt*vue.ralenti(),'jeu'));vue.mesure(dt);hud(dt);
     if(G.choix){garde=performance.now()+450;choixH()}
     if(G.fin&&G.finT<=0)fin()}}
 
@@ -131,13 +131,12 @@ function boucle(t){requestAnimationFrame(boucle);image=performance.now();const d
 let duo=null,cad=null,choixD=null,fait=-1,tardif=0,dernierPas=0;
 const EMBARQUE=/claude/.test(location.hostname)||location.hostname.endsWith('usercontent.com'),moiD=()=>({nom:lit('moisson-nom','')||'Joueur',els:mains}),arr=v=>Math.round(v*100)/100;
 function commande(){const I=entree(),o={x:arr(I.x),z:arr(I.z),vx:I.vx==null?null:arr(I.vx),vz:I.vz==null?null:arr(I.vz),roule:I.roule&&!ouvert,fus:I.fus&&!ouvert};if(ouvert)o.x=o.z=0;roule=fus=false;if(choixD){o.c=choixD.c;o.n=choixD.n;choixD=null}return o}
-function avance(dt){const P=cad.N/60;acc=Math.min(acc+dt,P*8);let n=0;
-  // en retard sur l'autre : on rattrape doucement
-  if(cad.recuG-cad.g>cad.D+3)acc+=dt*.25;
-  while(acc>=P&&n<8){if(cad.moi[cad.g+cad.D]===undefined)cad.pose(commande());if(!cad.pret())break;acc-=P;n++;
-    const m=duo.hote?0:1,A=cad.moi[cad.g],B=cad.lui[cad.g],a=m?B:A,b=m?A:B;for(let k=0;k<cad.N;k++)step(G,k?[{...a,roule:false,fus:false,c:null},{...b,roule:false,fus:false,c:null}]:[a,b],1/60);
-    delete cad.moi[cad.g-120];cad.lui[cad.g-120]=undefined;cad.g++;if(cad.g%60===0)cad.controle(cad.g,empreinte(G));tardif=0}
-  G.J=G.js.find(j=>j.i===(duo.hote?0:1))||G.js[0];if(!cad.pret()){tardif+=dt;if(performance.now()-cad.der>60)cad.expedie()}
+const seulement=i=>({...i,roule:false,fus:false,c:null});
+function avance(dt){const T1=1/60;acc=Math.min(acc+dt*cad.rythme(),.12);
+  for(let n=0;acc>=T1&&n<7;n++){if(cad.k===0){if(cad.aPoser())cad.pose(commande());if(!cad.pret()){cad.manque();acc=Math.min(acc,T1);break}cad.note()}
+    const m=duo.hote?0:1,A=cad.moi[cad.g],B=cad.lui[cad.g],a=m?B:A,b=m?A:B;vue.marque(G);step(G,cad.k?[seulement(a),seulement(b)]:[a,b],T1);acc-=T1;
+    if(++cad.k>=cad.N){cad.k=0;cad.moi[cad.g-120]=cad.lui[cad.g-120]=undefined;cad.g++;if(cad.g%60===0)cad.controle(cad.g,empreinte(G));tardif=0}}
+  G.J=G.js.find(j=>j.i===(duo.hote?0:1))||G.js[0];if(cad.k===0&&!cad.pret()){tardif+=dt;if(performance.now()-cad.der>60)cad.expedie()}
   if(cad.divergence){finDuo('Vos deux parties ne sont plus d’accord. La partie s’arrête là.');}}
 function etatDuo(){const a=$('attd'),o=G.js.find(j=>j!==G.J),nom=o?vue.noms[o.i]:'';let t='';if(tardif>1.2)t=`Connexion avec ${nom} perdue, on attend…`;else if(o&&o.choix&&!(G.choix&&G.nc!==fait)&&!G.fin)t=o.choix.type==='coffre'?`${nom} ouvre son coffre`:`${nom} choisit`;a.hidden=!t;if(t)txt(a,t)}
 function finDuo(m){ferme();cad=null;$('attd').hidden=true;retour();salonH(m)}

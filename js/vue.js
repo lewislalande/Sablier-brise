@@ -20,7 +20,7 @@ const lire=async(u,av)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' : '+r.s
 const glb=async(n,av)=>{const t=await lire('modeles/'+n+'.txt',av);return new Promise((ok,no)=>new GLTFLoader().parse(bin(t),'',ok,no))};
 
 export async function charge(canvas,canvas2,progres){
-  cv2=canvas2;ctx=cv2.getContext('2d');rd=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.12;
+  cv2=canvas2;ctx=cv2.getContext('2d');rd=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});rd.shadowMap.enabled=true;rd.shadowMap.autoUpdate=false;rd.shadowMap.type=T.PCFSoftShadowMap;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.12;
   sc=new T.Scene();sc.background=new T.Color('#4d4150');sc.fog=new T.Fog('#5a4a52',34,88);cam=new T.PerspectiveCamera(42,1,.5,170);
   sc.add(new T.HemisphereLight('#ffe3bd','#2c3a4a',1.5));soleil=new T.DirectionalLight('#ffc27a',3.6);soleil.castShadow=true;soleil.shadow.mapSize.set(2048,2048);Object.assign(soleil.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:1,far:90});soleil.shadow.bias=-.0006;soleil.shadow.normalBias=.04;sc.add(soleil,soleil.target);
   const tf=new T.Texture();await new Promise((ok,no)=>{const i=new Image();i.onload=()=>{tf.image=i;tf.needsUpdate=true;ok()};i.onerror=()=>no(Error('tex/feu.webp'));i.src='tex/feu.webp'});FX=new Effets(sc,tf);
@@ -187,7 +187,14 @@ const compte={};
 function poseHorde(k,f,x,y,z,a,s,c,rx=0,mi=0){const L=horde[k],m=L[f],i=compte[k+f]=(compte[k+f]||0);if(i>=m.instanceMatrix.count)return;compte[k+f]=i+1;O.position.set(x,y,z);O.rotation.set(rx,(k==='veuve'||k==='araignee'?Math.PI:0)+Math.PI/2-a,0,'YXZ');O.scale.setScalar(s);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,c);m.geometry.attributes.aMix.array[i]=mi}
 const cH=new T.Color(),noir=col('#0c0a10');
 export function ralenti(){return arret>0?.04:lent>0?.28:1}
-export function dessine(G,dt,mode){
+// Le moteur avance par pas de 1/60 s, l'écran à son propre rythme : on dessine entre le pas précédent et le dernier.
+// Les positions sont remises telles quelles après le dessin, la partie n'est jamais modifiée.
+const mobiles=(G,f)=>{for(const o of G.en)f(o);for(const o of G.pr)f(o);for(const o of G.tirs)f(o);for(const o of G.fx)f(o);for(const o of G.gem)if(o.vole)f(o);for(const j of G.js){f(j.p);f(j.elfes[0]);f(j.elfes[1])}};
+export const marque=G=>mobiles(G,o=>{o.ax=o.x;o.az=o.z});
+const garde=[];
+export function lisse(G,k,f){k=Math.max(0,Math.min(1,k));garde.length=0;mobiles(G,o=>{if(o.ax===undefined)return;const dx=o.x-o.ax,dz=o.z-o.az;if(dx*dx+dz*dz>9)return;garde.push(o,o.x,o.z);o.x=o.ax+dx*k;o.z=o.az+dz*k});try{f()}finally{for(let i=0;i<garde.length;i+=3){garde[i].x=garde[i+1];garde[i].z=garde[i+2]}}}
+let nImg=0;
+export function dessine(G,dt,mode){rd.shadowMap.needsUpdate=(nImg++&1)===0;
   time+=dt;lent=Math.max(0,lent-dt);arret=Math.max(0,arret-1/60);if(G){const J=G.J;for(const e of G.ev){if(e.J&&G.js.includes(e.J))G.J=e.J;loin=G.J!==J;evenement(G,e)}G.ev.length=0;G.J=J;loin=false}
   const p=G.p,S=FX.sol,A=FX.air;uVent.value=time;uJ.value.set(p.x,0,p.z);for(const k in compte)compte[k]=0;
   // héros

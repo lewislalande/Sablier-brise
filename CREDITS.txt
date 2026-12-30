@@ -1,0 +1,5 @@
+Moisson d'os, d'apres Le Sablier Brise.
+Heros et squelettes : KayKit (Kay Lousberg, www.kaylousberg.com), CC0.
+Grondecorne : personnage et animations Mixamo (Adobe).
+Araignees et sons : repris du Sablier Brise.
+Rendu : three.js 0.160.0 (MIT).

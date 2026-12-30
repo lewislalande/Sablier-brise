@@ -1,0 +1,308 @@
+// Règles du jeu, sans affichage : même graine et mêmes entrées, même partie.
+// step(G, entrée, dt) fait avancer le monde et remplit G.ev, que l'affichage lit puis vide.
+import {DUREE,RAYON,ELEMENTS,FUSIONS,OBJETS,PASSIFS,EQUIP,RARETES,CLASSES,ENNEMIS,VAGUES,FAILLES,BULLES,PLUIES,BELIERS,RANGMAX,paire,xpPour} from './data.js';
+
+// Deux ordinateurs jouent la même partie chacun de leur côté : chaque calcul doit donner le même résultat au bit près.
+// + - * / et la racine sont garantis par la norme, pas les sinus des navigateurs : on fait les nôtres.
+const PI=Math.PI,TAU=PI*2,CASE=2.5,hyp=(x,y)=>Math.sqrt(x*x+y*y);
+const sin=x=>{x-=TAU*Math.floor(x/TAU+.5);if(x>PI/2)x=PI-x;else if(x<-PI/2)x=-PI-x;const q=x*x;return x*(1+q*(-1/6+q*(1/120+q*(-1/5040+q*(1/362880-q/39916800)))))},cos=x=>sin(x+PI/2);
+const atan=x=>{const q=x*x;return x*(1+q*(-.3333314528+q*(.1999355085+q*(-.1420889944+q*(.1065626393+q*(-.0752896400+q*(.0429096138+q*(-.0161657367+q*.0028662257))))))))};
+const atan2=(y,x)=>{const a=Math.abs(x),b=Math.abs(y);if(a===0&&b===0)return 0;let r=b>a?PI/2-atan(a/b):atan(b/a);if(x<0)r=PI-r;return y<0?-r:r};
+const puis=(x,n)=>{let r=1;for(let i=0;i<n;i++)r*=x;return r};
+const rnd=G=>{G.rng=G.rng+0x6d2b79f5|0;let t=G.rng;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const pick=(G,a)=>a[Math.floor(rnd(G)*a.length)];
+const ev=(G,...a)=>{a.J=G.J;G.ev.push(a)};
+
+export const main=(el,i)=>({el,i,rang:1,ch:.35,t:.3+i*.4,bank:0,s:{id:el,els:[el],main:i}});
+// Chaque joueur a ses affaires. G.J est « le joueur dont on s'occupe » : G.p, G.S, G.mains… renvoient toujours les siennes.
+const PERSO=['p','S','mains','elfes','vise','furie','epaule','veut','choix','nc','attente','relances','coffres','pierres','vues','obj','pas','eq','ceT','boT','releve','esq','pris','bulles','vuPret'];
+const joueur=(els,i,n)=>({i,p:{x:n>1?(i?2.2:-2.2):0,z:0,fx:0,fz:1,pv:1,roul:0,rx:0,rz:1,charges:2,rech:0,inv:0,bouge:false,mort:false,rv:0},S:null,vise:null,mains:els.map(main),
+  elfes:[-1,1].map(k=>({x:k*.55+(n>1?(i?2.2:-2.2):0),z:0,vx:0,vz:0,k})),furie:0,epaule:true,veut:0,choix:null,nc:0,attente:0,relances:3,coffres:[],pierres:[],vues:[],obj:{},pas:{},eq:{},ceT:0,boT:0,releve:false,esq:0,pris:0,bulles:0,vuPret:0});
+// els : ['feu','vent'] seul, ou une paire par joueur
+export function creer(els,seed){
+  const T=Array.isArray(els[0])?els:[els],G={rng:seed|0,cls:'tisseur',t:0,ev:[],en:[],id:1,grid:new Map(),pr:[],zo:[],on:[],co:[],q:[],gem:[],tirs:[],lieux:[],obs:[],fx:[],failles:[],
+    js:T.map((e,i)=>joueur(e,i,T.length)),J:null,bul:[],bulT:9,niv:1,xp:0,dg:[],pluieT:0,belierT:0,xpTot:0,tues:0,fermees:0,spawnT:0,eliteT:150,failleT:0,phase:'horde',fin:null,degats:{},boss:null,encercle:0,fusions:0,unions:0};
+  G.J=G.js[0];for(const k of PERSO)Object.defineProperty(G,k,{get(){return this.J[k]},set(v){this.J[k]=v}});
+  carte(G);for(const j of G.js){G.J=j;calc(G);G.p.pv=G.S.pv}G.J=G.js[0];grille(G);return G}
+const vivants=G=>G.js.filter(j=>!j.p.mort);
+const auPif=G=>{const L=vivants(G);G.J=L.length>1?pick(G,L):L[0]||G.js[0]};
+const presDe=(G,x,z)=>{if(G.js.length<2)return G.js[0];let b=null,bd=1e18;for(const j of G.js){if(j.p.mort)continue;const X=j.p.x-x,Z=j.p.z-z,d=X*X+Z*Z;if(d<bd){bd=d;b=j}}return b||G.js[0]};
+export const cleF=G=>paire(G.mains[0].el,G.mains[1].el);
+export const pret=G=>Math.min(G.mains[0].ch,G.mains[1].ch);
+
+function carte(G){
+  const pts=[{x:0,z:0,r:12}],place=(d0,d1,r)=>{for(let k=0;k<200;k++){const a=rnd(G)*TAU,d=d0+rnd(G)*(d1-d0),x=cos(a)*d,z=sin(a)*d;if(pts.every(p=>hyp(p.x-x,p.z-z)>p.r+r)){pts.push({x,z,r});return{x,z}}}return null};
+  const L=(k,o,n,a,b,r)=>{for(let i=0;i<n;i++){const p=place(a,b,r);p&&G.lieux.push({k,...p,...o,pris:false,pr:0})}};
+  L('repaire',{},1,52,64,13);L('pierre',{},1,18,24,7);L('pierre',{},5,30,76,9);{const E=Object.keys(ELEMENTS),hors=E.filter(k=>!G.js.some(j=>j.mains.some(m=>m.el===k)));G.lieux.filter(l=>l.k==='pierre').forEach((l,i)=>l.el=i<2&&hors.length?hors[i%hors.length]:pick(G,E))}L('coffre',{},3,15,32,6);L('coffre',{},8,34,80,8);L('source',{},4,28,76,8);
+  for(let i=0;i<58;i++){const p=place(10,RAYON-3,2.6);if(p)G.obs.push({...p,r:.7+rnd(G)*.9,k:rnd(G)<.55?'arbre':'roche',a:rnd(G)*TAU})}
+}
+
+/* ---------- statistiques ---------- */
+function calc(G){
+  const C=CLASSES[G.cls],o=k=>G.obj[k]||0,q=k=>G.pas[k]||0,e={},P={};Object.entries(G.eq).forEach(([slot,p])=>{if(p.rar==='legendaire')P[slot]=true;Object.entries(p.st).forEach(([k,v])=>e[k]=(e[k]||0)+v)});const E=k=>e[k]||0;
+  G.S={P,dmg:1+E('dmg'),zone:1+o('loupe')*.18+E('zone'),duree:1,cad:1+o('ressort')*.22+E('cad'),nb:P.coiffe?1:0,fus:1+o('puiss')*.4,echo:o('echo'),reste:0,
+    pv:C.pv+q('coeur')*35+E('pv'),regen:.15+q('coeur')*.35+E('regen'),vit:C.vit*(1+q('bottes')*.09+E('vit')),rech:2.3/(1+q('bottes')*.15),aimant:3.6,crit:.05+E('crit'),arm:C.arm+E('arm')}}
+export const nbDe=(G,m)=>m.rang+G.S.nb;
+export const dmgDe=(G,m)=>ELEMENTS[m.el].dmg*(1+.32*(m.rang-1));
+
+/* ---------- voisinage ---------- */
+function grille(G){G.grid.clear();for(const e of G.en){if(e.mort)continue;const k=(Math.floor(e.x/CASE)+500)*1000+Math.floor(e.z/CASE)+500;let c=G.grid.get(k);c?c.push(e):G.grid.set(k,[e])}}
+function pres(G,x,z,r,f){const m=r+1.7,x0=Math.floor((x-m)/CASE),x1=Math.floor((x+m)/CASE),z0=Math.floor((z-m)/CASE),z1=Math.floor((z+m)/CASE);
+  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const c=G.grid.get((i+500)*1000+j+500);if(c)for(const e of c){if(e.mort)continue;const d=hyp(e.x-x,e.z-z);if(d<r+e.r)f(e,d)}}}
+function proche(G,x,z,r,sauf){let b=null,bd=1e9;pres(G,x,z,r,(e,d)=>{if(d<bd&&!(sauf&&sauf.has(e.id))){bd=d;b=e}});return b}
+function amas(G,r,rz){ // point le plus dense à portée, sur un échantillon
+  const L=[];pres(G,G.p.x,G.p.z,r,e=>L.push(e));if(!L.length)return null;let b=null,bn=-1;for(let k=0;k<9;k++){const e=pick(G,L);let n=rnd(G);pres(G,e.x,e.z,rz,f=>n+=f.elite||f.boss?4:1);if(n>bn){bn=n;b=e}}return b}
+
+/* ---------- coups et essences ---------- */
+function touche(G,e,d,s,o={}){
+  if(e.mort||e.dort&&!(e.dort=false,ev(G,'reveil',e.x,e.z),true))return;
+  const S=G.S,p=G.p;let m=S.dmg;if(s&&s.fus&&e.elite)m*=2;
+  const crit=rnd(G)<S.crit;if(crit)m*=2;d=d*m*(.92+rnd(G)*.16);
+  e.pv-=d;e.hit=.13;if(s){G.degats[s.id]=(G.degats[s.id]||0)+d}
+  ev(G,'coup',e,d,crit,o.muet?1:0,s&&s.id);
+  if(o.pousse&&!e.boss){const k=o.pousse*(e.elite||e.belier?.2:1)/Math.max(.6,e.r*1.6),l=hyp(o.dx,o.dz)||1;e.kx+=o.dx/l*k;e.kz+=o.dz/l*k}
+  if(s&&s.els&&!o.sec)statut(G,e,d,s);
+  // une fusion coupe l'attaque en préparation du gardien
+  if(e.boss&&s&&s.fus&&e.act&&!(e.stT>G.t)){e.act=null;e.repos=1.1;e.stT=G.t+5;ev(G,'stop',e.x,e.z)}
+  if(e.pv<=0)tue(G,e,s)}
+function gele(G,e,t){if(e.mort)return;e.gel=Math.max(e.gel,(e.boss?t*.3:e.elite?t*.5:t)*G.S.duree);ev(G,'gel',e.x,e.z,e.r)}
+function statut(G,e,d,s){if(e.mort)return;const D=G.S.duree;
+  if(s.els.includes('feu')){e.feu=3*D;e.feuD=Math.max(e.feuD||0,d*(s.fus?.12:.34));e.feuS=s;e.feuJ=G.J}
+  if(s.els.includes('givre')){e.froid=2.4*D;e.fr=(e.fr||0)+1;if(e.fr>=(e.boss?45:e.elite?16:5)&&e.pv>0){e.fr=0;gele(G,e,1.4)}}}
+function tue(G,e,s){
+  if(e.mort)return;e.mort=true;G.tues++;ev(G,'mort',e);const g=e.elite?.5:.05;if(s&&s.main!=null)G.mains[s.main].bank+=g;else if(s&&(s.id==='bulle'||s.id==='bombe'))G.mains.forEach(m=>m.bank+=g*.5);
+  if(e.gel>0){ev(G,'eclats',e.x,e.z);pres(G,e.x,e.z,1.8,f=>touche(G,f,e.pvm*.18+4,e.feuS||s,{sec:1,muet:1}))}
+  if(e.bombe){const x=e.x,z=e.z;G.q.push({J:G.J,t:.09,f:()=>{ev(G,'comete',x,z,3.4,'#ffd34a');explose(G,x,z,3.4,60+G.niv*13,BOMBE,{pousse:9})}})}
+  if(e.boss){ev(G,'bossmort',e);G.boss=null;if(e.final){G.fin='victoire';G.finT=2.6}else{const L=G.lieux.find(l=>l.k==='repaire');L.pris=true;G.js.forEach(j=>j.coffres.push('boss'))}}
+  else if(e.elite){G.js.forEach(j=>j.coffres.push('veuve'))}
+  gemme(G,e.x,e.z,e.xp)}
+function gemme(G,x,z,v){if(G.gem.length>260){const g=G.gem[Math.floor(rnd(G)*G.gem.length)];g.v+=v;return}G.gem.push({x,z,v,vole:0})}
+const BULLE={id:'bulle',els:null},ROUL={id:'roulade',els:null},BOMBE={id:'bombe',els:null};
+function explose(G,x,z,r,d,s,o={}){pres(G,x,z,r,e=>touche(G,e,d,s,{...o,dx:e.x-x,dz:e.z-z}))}
+
+/* ---------- petits sorts, un par main ---------- */
+// l'elfe frappe tout autour de lui, sans que le joueur vise
+function petit(G,m){const o=G.elfes[m.i],E=ELEMENTS[m.el],n=nbDe(G,m),d=dmgDe(G,m),s=m.s,z=G.S.zone,c0=proche(G,o.x,o.z,8.5);if(!c0)return false;
+  if(m.el==='feu'){const v=new Set();for(let i=0;i<n+1;i++){const e=proche(G,o.x,o.z,9,v);if(!e&&i)break;v.add(e.id);G.q.push({J:G.J,t:i*.05,f:()=>tir(G,o,'boule',atan2(e.z-o.z,e.x-o.x),18,.6,.45,d,s,1,E.c,3,1.6*z)})}}
+  if(m.el==='givre'){const k=6+2*n,a=rnd(G)*TAU;for(let i=0;i<k;i++)tir(G,o,'fleche',a+i/k*TAU,17,.42,.42*z,d,s,2,E.c,1.5)}
+  if(m.el==='foudre'){const v=new Set();for(let i=0;i<1+(n>>1);i++){let c=o,e=proche(G,o.x,o.z,8,v);for(let k=0;k<3+n&&e;k++){v.add(e.id);ev(G,'eclair',c.x,c.z,e.x,e.z);const f=e;touche(G,e,d*(k?.8:1),s,{muet:k?1:0});c=f;e=proche(G,c.x,c.z,4.4*z,v)}}}
+  if(m.el==='vent'){m.rot=(m.rot||0)+.7;const k=2+n;for(let i=0;i<k;i++)tir(G,o,'lame',m.rot+i/k*TAU,15,.5,.95*z,d,s,99,E.c,4)}
+  ev(G,'son',m.el==='vent'?'sw':'arc');return true}
+function tir(G,o,k,a,v,life,r,d,s,perce,c,pousse=0,exp=0){G.pr.push({J:G.J,k,x:o.x,z:o.z,vx:cos(a)*v,vz:sin(a)*v,a,t:life,r,d,s,perce,c,pousse,exp,vus:new Set()})}
+/* ---------- les elfes volent vers la souris ---------- */
+export const PORTEE=13;
+export const centre=G=>({x:(G.elfes[0].x+G.elfes[1].x)/2,z:(G.elfes[0].z+G.elfes[1].z)/2});
+function volent(G,dt){const p=G.p,S=G.S;let t=G.vise;if(!t){const e=G.boss&&!G.boss.dort&&hyp(G.boss.x-p.x,G.boss.z-p.z)<9?G.boss:amas(G,8,3);t=e||p}
+  let dx=t.x-p.x,dz=t.z-p.z,d=hyp(dx,dz);if(d>PORTEE){dx*=PORTEE/d;dz*=PORTEE/d;d=PORTEE}
+  G.epaule=d<1.7;G.furie=Math.max(0,G.furie-dt);
+  G.elfes.forEach((o,i)=>{const a=G.t*2.6+i*Math.PI,tx=G.epaule?p.x-p.fz*o.k*-.6:p.x+dx+cos(a)*1.15,tz=G.epaule?p.z+p.fx*o.k*-.6:p.z+dz+sin(a)*1.15,ex=tx-o.x,ez=tz-o.z,l=hyp(ex,ez),v=Math.min(l*11,26*S.vit/6.6),k=Math.min(1,dt*14);
+    o.vx+=((l?ex/l*v:0)-o.vx)*k;o.vz+=((l?ez/l*v:0)-o.vz)*k;o.x+=o.vx*dt;o.z+=o.vz*dt;o.sp=hyp(o.vx,o.vz);
+    // lancé à pleine vitesse, un elfe tranche ce qu'il traverse
+    const m=G.mains[i];if(o.sp>9)pres(G,o.x,o.z,1.15*S.zone,e=>{const c='c'+(G.J.i*2+i);if(e[c]>G.t)return;e[c]=G.t+.4;touche(G,e,(6+G.niv*.8)*(1+.12*(m.rang-1)),m.s,{pousse:4,dx:o.vx,dz:o.vz})});
+    for(const g of G.gem)if(!g.vole&&hyp(g.x-o.x,g.z-o.z)<1.5+S.aimant*.2){g.vole=.01;g.J=G.J}
+    for(const b of G.bul)if(!b.pris&&hyp(b.x-o.x,b.z-o.z)<1.7){b.pris=true;prendBulle(G,b)}})
+}
+function bulles(G,dt){auPif(G);const p=G.p,S=G.S;
+  G.bulT-=dt;if(G.bulT<=0){G.bulT=(6.5+rnd(G)*4)/(G.js.length>1?1.5:1)/(1+.4*(G.obj.bulles||0));if(G.bul.length<3+(G.obj.bulles||0)){let q=Object.values(BULLES).reduce((a,b)=>a+b.p,0)*rnd(G),k='boum';for(const n in BULLES){q-=BULLES[n].p;if(q<=0){k=n;break}}if(k==='soin'&&p.pv>S.pv*.8)k='boum';const a=rnd(G)*TAU,l=6+rnd(G)*4.5,x=p.x+cos(a)*l,z=p.z+sin(a)*l*.8;if(hyp(x,z)<RAYON-3){G.bul.push({k,x,z,t:10,t0:10});ev(G,'bulle',x,z,BULLES[k].c)}}}
+  for(const b of G.bul)b.t-=dt;G.bul=G.bul.filter(b=>!b.pris&&b.t>0)}
+function prendBulle(G,b){const S=G.S,x=b.x,z=b.z,c=BULLES[b.k].c;G.bulles=(G.bulles||0)+1;ev(G,'prise',b.k,x,z,c);for(const m of G.mains)m.bank+=.04;
+  if(b.k==='gel')pres(G,x,z,14,e=>gele(G,e,2.8));
+  if(b.k==='boum'){ev(G,'comete',x,z,6*S.zone,c);explose(G,x,z,6*S.zone,(40+G.niv*11)*S.fus,BULLE,{pousse:9})}
+  if(b.k==='furie')G.furie=6;if(b.k==='aimant')for(const g of G.gem)if(!g.vole){g.vole=.01;g.J=G.J}
+  if(b.k==='soin'){const q=S.pv*.25;G.p.pv=Math.min(S.pv,G.p.pv+q);ev(G,'soin',q)}}
+
+/* ---------- fusions : les deux mains jointes ---------- */
+// seules les fusions ferment les failles et brisent les pierres. vus : déjà touchées par cette fusion
+function brise(G,x,z,r,pu,vus){for(const f of G.failles){if(f.pv<=0||vus.has(f)||hyp(f.x-x,f.z-z)>r+f.r)continue;vus.add(f);f.pv-=pu;ev(G,'faillet',f);if(f.pv<=0)ferme(G,f)}
+  for(const L of G.lieux)if(L.k==='pierre'&&!L.pris&&!vus.has(L)&&hyp(L.x-x,L.z-z)<r+1.4){vus.add(L);L.pris=true;ev(G,'pierre',L);G.pierres.push(L.el)}}
+function ferme(G,f){G.fermees++;ev(G,'fermee',f);for(const j of G.js)for(const m of j.mains)m.ch=Math.min(2,m.ch+.45);const n=12+Math.floor(G.t/26);for(let i=0;i<n;i++){const a=rnd(G)*TAU,q=1+rnd(G)*3;gemme(G,f.x+cos(a)*q,f.z+sin(a)*q,1+Math.floor(G.t/200))}if(G.fermees%3===0)G.js.forEach(j=>j.coffres.push('veuve'))}
+// point visé, ramené à portée ; sans souris, on vise la faille proche, sinon le groupe le plus dense
+// l'affichage aussi la consulte : elle rend le tirage au sort comme elle l'a trouvé, sinon les deux écrans divergeraient
+export function visee(G,vx,vz){const r=G.rng,v=viser(G,vx,vz);G.rng=r;return v}
+function viser(G,vx,vz){const p=G.p;if(vx==null){const f=G.failles.find(f=>f.pv>0&&hyp(f.x-p.x,f.z-p.z)<14),l=!f&&G.lieux.find(l=>l.k==='pierre'&&!l.pris&&hyp(l.x-p.x,l.z-p.z)<9),e=f||l||(G.boss&&!G.boss.dort&&hyp(G.boss.x-p.x,G.boss.z-p.z)<14?G.boss:amas(G,13,4));vx=e?e.x:p.x+p.fx*7;vz=e?e.z:p.z+p.fz*7}
+  const dx=vx-p.x,dz=vz-p.z,d=hyp(dx,dz)||1,k=Math.min(1,15/d);return{x:p.x+dx*k,z:p.z+dz*k,a:atan2(dz,dx)}}
+export const rayonF=(G,k,q)=>FUSIONS[k].r*G.S.zone*(.85+.15*q);
+function fusionne(G,V,q,force=1,echo=0){
+  const p=G.p,k=cleF(G),F=FUSIONS[k],r=rayonF(G,k,q),d=(44+G.niv*10)*G.S.fus*(q*(1+.3*(q-1)))*force,s={id:k,els:k.split('+'),fus:1},vus=new Set(),D=G.S.duree,c=F.c,{x,z,a}=V;
+  ev(G,'fusionne',k,x,z,x,z,q,echo);p.inv=Math.max(p.inv,echo?0:.35);
+  switch(k){
+    case'feu+feu':G.co.push({J:G.J,x,z,t:.8,t0:.8,r,d:d*1.9,s,c,gros:1,br:()=>brise(G,x,z,r,q,vus)});break;
+    case'feu+foudre':G.fx.push({J:G.J,k:'plasma',a,x,z,t:2.6*D,t0:2.6*D,l:9*G.S.zone,r,d:d*.42,tic:0,s,c,q,vus});break;
+    case'feu+vent':G.fx.push({J:G.J,k:'tornade',x,z,t:4.6*D,t0:4.6*D,r,d:d*.3,tic:0,s,c,q,vus});break;
+    case'feu+givre':G.zo.push({J:G.J,x,z,r,t:1.25,tic:0,d:d*.08,s,k:'vapeur',c,fin:()=>{ev(G,'comete',x,z,r,'#ffc68a');explose(G,x,z,r*1.1,d*1.75,s,{pousse:6});brise(G,x,z,r*1.1,q,vus)}});break;
+    case'foudre+foudre':{let e=proche(G,x,z,r)||proche(G,p.x,p.z,14),c0=p;const v=new Set(),n=Math.round(26*q);brise(G,x,z,r,q,vus);for(let i=0;i<n&&e;i++){v.add(e.id);const A=c0,B=e;G.q.push({J:G.J,t:i*.028,f:()=>{ev(G,'eclair',A.x,A.z,B.x,B.z);if(!B.mort){touche(G,B,d*1.7,s,{muet:i%3});if(!B.mort&&!B.boss)B.aveugle=1.3}}});c0=e;e=proche(G,c0.x,c0.z,6.5*G.S.zone,v)}for(let i=0;i<4;i++){const a=rnd(G)*TAU,q=rnd(G)*r*.75;G.q.push({J:G.J,t:i*.16,f:()=>{const X=x+cos(a)*q,Z=z+sin(a)*q;ev(G,'tombefoudre',X,Z,2.2);explose(G,X,Z,2.6*G.S.zone,d*.95,s)}})}break}
+    case'foudre+givre':pres(G,x,z,r,e=>gele(G,e,2.6));ev(G,'cage',x,z,r);brise(G,x,z,r,q,vus);for(let i=0;i<8;i++)G.q.push({J:G.J,t:.15+i*.26,f:()=>{const L=[];pres(G,x,z,r*1.1,e=>L.push(e));for(let j=0;j<5&&L.length>1;j++){const A=pick(G,L),B=pick(G,L);if(A!==B)ev(G,'eclair',A.x,A.z,B.x,B.z)}for(const e of L)touche(G,e,d*(e.gel>0?.3:.18),s,{muet:1})}});break;
+    case'foudre+vent':G.fx.push({J:G.J,k:'cyclone',x,z,t:2.4*D,t0:2.4*D,r,tic:0,s,c,q});brise(G,x,z,r*.75,q,vus);for(let i=0;i<Math.round(15*q);i++)G.q.push({J:G.J,t:.15+i*2.1/(15*q),f:()=>{const L=[];pres(G,x,z,r,e=>L.push(e));const e=L.length?pick(G,L):{x:x+(rnd(G)-.5)*r,z:z+(rnd(G)-.5)*r};ev(G,'tombefoudre',e.x,e.z,1.9*G.S.zone);explose(G,e.x,e.z,1.9*G.S.zone,d*.95,s)}});break;
+    case'givre+givre':for(let b=0;b<6;b++)for(let i=b?1:0;i<=6;i++)G.q.push({J:G.J,t:i*.045,f:()=>{const A=a+b*TAU/6,X=x+cos(A)*i*1.3,Z=z+sin(A)*i*1.3;ev(G,'pic',X,Z,r);pres(G,X,Z,r,e=>{if(vus.has(e))return;vus.add(e);touche(G,e,d*1.35,s,{pousse:2,dx:cos(A),dz:sin(A)});gele(G,e,2.4)});brise(G,X,Z,r,q,vus)}});break;
+    case'givre+vent':ev(G,'onde',x,z,r,ELEMENTS.givre.c,1);G.on.push({J:G.J,x,z,r:.5,m:r,v:19,d:d*1.05,s,vus:new Set(),pousse:8,gel:1.9,br:o=>brise(G,o.x,o.z,o.r,q,vus)});break;
+    case'vent+vent':ev(G,'trou',x,z,r,c);G.zo.push({J:G.J,x,z,r,t:1.25,tic:0,d:0,s,k:'trou',c,fin:()=>{ev(G,'ecrase',x,z,r*.8,c);explose(G,x,z,r,d*1.7,s,{pousse:15});brise(G,x,z,r,q,vus)}});break}
+  if(!echo){G.fusions++;if(G.S.echo)for(let i=1;i<=G.S.echo;i++)G.q.push({J:G.J,t:.75*i,f:()=>fusionne(G,V,q,.5*force,1)});if(G.S.P.anneau&&rnd(G)<.25)G.q.push({J:G.J,t:.45,f:()=>fusionne(G,V,q,force,1)})}}
+// à deux : quand les deux pouvoirs sont prêts et que les elfes se rejoignent, un clic lance les deux, fusionnés
+export const LIEN=5;
+export function lies(G){if(G.js.length<2)return false;const[a,b]=G.js;if(a.p.mort||b.p.mort||Math.min(a.mains[0].ch,a.mains[1].ch,b.mains[0].ch,b.mains[1].ch)<1)return false;
+  const x=(a.elfes[0].x+a.elfes[1].x-b.elfes[0].x-b.elfes[1].x)/2,z=(a.elfes[0].z+a.elfes[1].z-b.elfes[0].z-b.elfes[1].z)/2;return hyp(x,z)<LIEN}
+function union(G){const moi=G.J,V=visee(G,G.vise&&G.vise.x,G.vise&&G.vise.z),els=G.js.flatMap(j=>j.mains.map(m=>m.el)),s={id:'union',els:[...new Set(els)],fus:1};G.unions++;const r=9.5*G.S.zone,moiF=G.S.fus;ev(G,'union',V.x,V.z,r,els);let q=0;
+  for(const j of G.js){G.J=j;const k=pret(G);q+=k/2;for(const m of G.mains)m.ch=G.S.reste;j.veut=0;fusionne(G,V,k,1.7)}G.J=moi;
+  const d=(60+G.niv*13)*q*moiF;
+  G.q.push({J:moi,t:.35,f:()=>{ev(G,'unionb',V.x,V.z,r,els);explose(G,V.x,V.z,r,d,s,{pousse:10});pres(G,V.x,V.z,r,e=>gele(G,e,1.8));brise(G,V.x,V.z,r,5,new Set())}})}
+// un clic un peu trop tôt n'est pas perdu : il attend une demi-seconde
+function joint(G){const q=pret(G);if(G.p.mort)return;if(q<1){if(!(G.veut>0)){G.veut=.5;ev(G,'pasprete')}return}G.veut=0;if(lies(G)){union(G);return}const V=visee(G,G.vise&&G.vise.x,G.vise&&G.vise.z);for(const m of G.mains)m.ch=G.S.reste;fusionne(G,V,q)}
+function pasFx(G,dt){for(let i=G.fx.length-1;i>=0;i--){const f=G.fx[i];G.J=f.J;f.t-=dt;f.tic-=dt;const go=f.tic<=0;
+    if(f.k==='plasma'){const C=centre(G);f.x=C.x;f.z=C.z;f.a+=3.4*dt;if(go){f.tic=.09;const c=cos(f.a),s=sin(f.a);pres(G,f.x,f.z,f.l+1,e=>{const x=e.x-f.x,z=e.z-f.z;if(Math.abs(x*c+z*s)<f.l&&Math.abs(-x*s+z*c)<f.r+e.r)touche(G,e,f.d,f.s,{muet:1,pousse:.5,dx:x,dz:z})});for(let q=-f.l;q<f.l;q+=2)brise(G,f.x+c*q,f.z+s*q,f.r,f.q,f.vus)}}
+    if(f.k==='tornade'){const V=visee(G,G.vise&&G.vise.x,G.vise&&G.vise.z),dx=V.x-f.x,dz=V.z-f.z,d=hyp(dx,dz);if(d>.3){const v=Math.min(d,8.5*dt);f.x+=dx/d*v;f.z+=dz/d*v}aspire(G,f.x,f.z,f.r*1.5,6.5*dt);if(go){f.tic=.2;pres(G,f.x,f.z,f.r,e=>touche(G,e,f.d,f.s,{muet:1}));brise(G,f.x,f.z,f.r*.8,f.q,f.vus)}}
+    if(f.k==='cyclone')aspire(G,f.x,f.z,f.r*1.25,3.4*dt);
+    if(f.t<=0)G.fx.splice(i,1)}}
+function aspire(G,x,z,r,v){pres(G,x,z,r,(e,d)=>{if(e.boss||d<.6)return;const k=Math.min(d,e.elite?v*.3:v),ux=(x-e.x)/d,uz=(z-e.z)/d;e.x+=ux*k-uz*k*.7;e.z+=uz*k+ux*k*.7})}
+
+/* ---------- récompenses et choix ---------- */
+function butin(G,src){let r=rnd(G)*100,rar='commun';for(const k in RARETES){r-=RARETES[k].p[src];if(r<=0){rar=k;break}}
+  const L=Object.keys(EQUIP),rang=k=>Object.keys(RARETES).indexOf(k),mieux=L.filter(k=>!G.eq[k]||rang(G.eq[k].rar)<rang(rar)),slot=pick(G,mieux.length?mieux:L),D=EQUIP[slot],m=RARETES[rar].m*(.92+rnd(G)*.16),ar=(k,v)=>k==='pv'?Math.round(v):k==='arm'?Math.max(1,Math.round(v)):k==='regen'?Math.round(v*10)/10:Math.round(v*100)/100;
+  const st={[D.st]:ar(D.st,D.v*m)};if(rar==='epique'||rar==='legendaire'){const o=pick(G,L.filter(k=>k!==slot));st[EQUIP[o].st]=ar(EQUIP[o].st,EQUIP[o].v*1.3)}
+  return{slot,rar,st,n:rar==='legendaire'?D.leg:D.noms[rang(rar)],pouv:rar==='legendaire'?D.pouv:null}}
+function soigne(G,v){G.p.pv=Math.min(G.S.pv,G.p.pv+v);ev(G,'soin',v)}
+function carteDe(G,avoir){
+  const W=[],[A,B]=G.mains,jum=A.el===B.el;
+  // deux elfes du même élément : une seule carte, pour le moins avancé des deux
+  for(const m of jum?[A.rang<=B.rang?A:B]:G.mains)if(m.rang<RANGMAX)W.push([{k:'main',id:'main'+m.i,i:m.i,rang:m.rang+1},2.2]);
+  for(const id in OBJETS)if((G.obj[id]||0)<OBJETS[id].max)W.push([{k:'obj',id,rang:(G.obj[id]||0)+1},{echo:.6}[id]||1.1]);
+  for(const id in PASSIFS)if((G.pas[id]||0)<PASSIFS[id].max)W.push([{k:'pas',id,rang:(G.pas[id]||0)+1},.8]);
+  let L=W.filter(([c])=>!avoir.some(a=>a.id===c.id));
+  // pas les cartes qu'on vient de voir, tant qu'il en reste d'autres
+  const N=L.filter(([c])=>!(G.vues||[]).includes(c.id));if(N.length)L=N;let t=L.reduce((a,b)=>a+b[1],0)*rnd(G);for(const[c,w]of L){t-=w;if(t<=0)return c}return L.length?L[0][0]:{k:'soin',id:'soin'}}
+function propose(G){const L=[];while(L.length<3){const c=carteDe(G,L);if(c.k==='soin')break;L.push(c)}
+  // tout est au maximum : un soin direct, sans écran
+  if(!L.length){G.attente--;soigne(G,40);return}G.vues=L.map(c=>c.id);G.nc++;G.choix={type:'niveau',cartes:L}}
+export function relance(G){if(G.relances>0&&G.choix&&G.choix.type==='niveau'){G.relances--;propose(G)}}
+export function choisir(G,i){
+  const C=G.choix;if(!C)return;
+  if(C.type==='pierre'){G.choix=null;if(i<0){G.mains.forEach(m=>m.ch=Math.max(m.ch,1));return}const a=G.mains[i],n=main(C.el,i);n.rang=a.rang;n.ch=Math.max(1,a.ch);G.mains[i]=n;ev(G,'change',C.el,i);return}
+  // le meilleur objet s'équipe seul ; un objet moins bon devient un soin
+  if(C.type==='coffre'){G.choix=null;G.p.inv=Math.max(G.p.inv,.7);if(C.mieux){const av=G.S.pv;G.eq[C.piece.slot]=C.piece;calc(G);G.p.pv=Math.min(G.S.pv,G.p.pv+Math.max(0,G.S.pv-av));ev(G,'equipe',C.piece)}else soigne(G,Math.round(G.S.pv*.2));return}
+  const c=C.cartes[i];if(!c)return;G.choix=null;G.attente--;
+  if(c.k==='main')G.mains[c.i].rang++;
+  if(c.k==='obj')G.obj[c.id]=(G.obj[c.id]||0)+1;
+  if(c.k==='pas'){G.pas[c.id]=(G.pas[c.id]||0)+1;if(c.id==='coeur')G.p.pv+=35}
+  if(c.k==='soin')soigne(G,40);
+  calc(G)}
+function verifie(G){
+  if(G.choix||G.p.mort||G.fin)return;if(G.coffres.length){const src=G.coffres.shift(),piece=butin(G,src),a=G.eq[piece.slot]||null,rg=k=>Object.keys(RARETES).indexOf(k);
+    G.nc++;G.choix={type:'coffre',src,piece,avant:a,mieux:!a||rg(piece.rar)>rg(a.rar),cartes:[0]};return}
+  // les deux elfes ont déjà cet élément : la pierre les recharge, sans écran
+  if(G.pierres.length&&G.mains.every(m=>m.el===G.pierres[0])){G.pierres.shift();G.mains.forEach(m=>m.ch=Math.max(m.ch,1));return}
+  if(G.pierres.length){G.nc++;G.choix={type:'pierre',el:G.pierres.shift(),cartes:[0,1]};return}if(G.attente>0)propose(G)}
+
+/* ---------- ennemis ---------- */
+function nait(G,k,x,z,o={}){const D=ENNEMIS[k],m=G.t/60,f=(1+m*.5+m*m*.19)*(G.js.length>1?1.75:1),pv=D.pv*f*(o.m||1);const e={id:G.id++,k,x,z,r:D.r,pv,pvm:pv,v:D.v*(.9+rnd(G)*.2)*(1+m*.042),atk:D.atk*(.62+Math.min(.38,m*.16)+m*.18),xp:D.xp,elite:D.elite,boss:D.boss,tir:D.tir,a:0,kx:0,kz:0,feu:0,froid:0,gel:0,aveugle:0,cd:rnd(G),hit:0,ph:rnd(G),att:0,rec:0,mort:false,...o};if(k==='rodeur'&&G.t>15&&rnd(G)<.085){e.bombe=true;e.v*=.8}G.en.push(e);return e}
+function bord(G){if(G.js.length>1)auPif(G);for(let k=0;k<12;k++){const a=rnd(G)*TAU,d=(G.t<8?14:23)+rnd(G)*5,x=G.p.x+cos(a)*d*1.12,z=G.p.z+sin(a)*d;if(hyp(x,z)<RAYON)return[x,z]}return[G.p.x*.7,G.p.z*.7+20]}
+function apparait(G,dt){
+  let V=VAGUES[0];for(const v of VAGUES)if(G.t>=v[0])V=v;const i=VAGUES.indexOf(V),N=VAGUES[i+1];let vise=N?V[1]+(N[1]-V[1])*(G.t-V[0])/(N[0]-V[0]):V[1];vise+=10*G.failles.length;if(G.js.length>1)vise=Math.min(345,vise*1.25);
+  G.spawnT-=dt;const viv=G.en.length;if(viv<vise&&G.spawnT<=0){G.spawnT=.1;const n=Math.min(9,1+Math.ceil((vise-viv)/22)),tot=Object.values(V[2]).reduce((a,b)=>a+b);let[bx,bz]=bord(G);for(let j=0;j<n;j++){let r=rnd(G)*tot,k;for(k in V[2]){r-=V[2][k];if(r<=0)break}nait(G,k,bx+(rnd(G)-.5)*5,bz+(rnd(G)-.5)*5)}}
+  if(G.t>G.eliteT&&G.t<DUREE){G.eliteT+=68;const[x,z]=bord(G);const e=nait(G,'veuve',x,z);ev(G,'elite',e)}
+  if(G.t>=DUREE&&G.phase==='horde'){G.phase='final';if(G.boss){G.boss.final=true;G.boss.pvm=Math.max(G.boss.pvm*1.2,1);G.boss.pv=G.boss.pvm;G.boss.dort=false}else{const[x,z]=bord(G);G.boss=nait(G,'boss',x,z,{final:true,m:1.05})}ev(G,'final')}}
+function pasFailles(G,dt){let P=null;for(const f of FAILLES)if(G.t>=f[0])P=f;if(P){G.failleT-=dt;if(G.failleT<=0&&G.failles.length<P[2]){auPif(G);for(let k=0;k<40;k++){const a=rnd(G)*TAU,d=17+rnd(G)*14,x=G.p.x+cos(a)*d,z=G.p.z+sin(a)*d;if(hyp(x,z)>RAYON-7||G.failles.some(f=>hyp(f.x-x,f.z-z)<15)||G.lieux.some(l=>hyp(l.x-x,l.z-z)<6))continue;const f={x,z,r:1.7,pv:P[3],pvm:P[3],t:0,sp:1};G.failles.push(f);ev(G,'faille',f);G.failleT=P[1];break}}}
+  for(const f of G.failles){f.t+=dt;f.sp-=dt;if(f.sp<=0&&G.en.length<350){f.sp=Math.max(.42,1.25-G.t/800);const a=rnd(G)*TAU,k=G.t>320&&rnd(G)<.16?'guerrier':rnd(G)<.55?'araignee':'rodeur',e=nait(G,k,f.x+cos(a)*1.4,f.z+sin(a)*1.4);e.kx=cos(a)*2;e.kz=sin(a)*2}}
+  G.failles=G.failles.filter(f=>f.pv>0)}
+function bossIA(G,e,dt,d){
+  const p=G.p;e.att=(e.att??1.6)-dt;if(e.act){const A=e.act;A.t-=dt;if(A.t<=0){frappeBoss(G,e,A);e.act=null;e.repos=.75}return false}
+  if(e.repos>0){e.repos-=dt;return false}
+  if(e.att<=0){const enr=e.final||e.pv<e.pvm*.5,ang=atan2(p.z-e.z,p.x-e.x),k=d<6?pick(G,['cone','cercle','cone']):d<18?pick(G,['charge','saut','cornes']):'charge',w={cone:.75,cercle:.95,charge:.85,saut:1,cornes:.9}[k]*(enr?.82:1);
+    const A={k,t:w,t0:w,ang,x:e.x,z:e.z,px:p.x,pz:p.z,r:{cone:6.5,cercle:6.2,charge:15,saut:4.6,cornes:16}[k]};if(k==='saut'){A.x=p.x+p.fx*(p.bouge?1.8:0);A.z=p.z+p.fz*(p.bouge?1.8:0)}e.act=A;e.a=ang;e.att=(enr?1.5:2.3)+rnd(G)*.7;ev(G,'prepare',e,A)}
+  return true}
+function frappeBoss(G,e,A){
+  const c=cos(A.ang),s=sin(A.ang);for(const j of vivants(G)){G.J=j;const p=G.p,x=p.x-A.x,z=p.z-A.z,d=hyp(x,z);let da=Math.abs(atan2(z,x)-A.ang);if(da>Math.PI)da=TAU-da;let t=false;const l=x*c+z*s,tr=Math.abs(-x*s+z*c);
+  if(A.k==='cone')t=d<A.r&&da<.95;if(A.k==='cercle'||A.k==='saut')t=d<A.r;if(A.k==='charge')t=l>-1&&l<A.r&&tr<1.9;
+  if(t)blesse(G,e.atk*(A.k==='cone'?1:1.25),e)}
+  if(A.k==='charge'){e.x+=c*A.r*.85;e.z+=s*A.r*.85}if(A.k==='saut'){e.x=A.x;e.z=A.z}
+  if(A.k==='cornes')for(let i=-3;i<=3;i++)G.tirs.push({x:e.x,z:e.z,vx:cos(A.ang+i*.2)*9.5,vz:sin(A.ang+i*.2)*9.5,t:2.6,atk:e.atk*.7,r:.55});
+  ev(G,'frappe',A)}
+function blesse(G,d,src){const p=G.p,niv=G.niv;if(p.inv>0||p.mort)return;d=Math.max(1,d-G.S.arm)*(src&&src.faible>0?.7:1);p.pv-=d;p.inv=.16;ev(G,'blesse',d);if(G.S.P.ceinture&&p.pv>0&&!(G.ceT>G.t)){G.ceT=G.t+2.5;ev(G,'onde',p.x,p.z,4.5,'#ffd98a',0);explose(G,p.x,p.z,4.5,30+niv*5,null,{pousse:9})}if(p.pv<=0&&G.S.P.amulette&&!G.releve){G.releve=true;p.pv=G.S.pv*.5;p.inv=2.2;ev(G,'releve');explose(G,p.x,p.z,8,60+niv*8,null,{pousse:12})}if(p.pv<=0){p.pv=0;p.mort=true;p.rv=0;p.roul=0;p.bouge=false;ev(G,'tombe');if(!vivants(G).length){G.fin='defaite';G.finT=1.8}}}
+
+/* ---------- attaques qui visent le joueur : seules ses jambes et sa roulade l'en sortent ---------- */
+const palier=(G,L)=>{let P=null;for(const f of L)if(G.t>=f[0])P=f;return P};
+function vise1(G,atk,src){const p=G.p;if(p.mort)return;if(p.roul>0||G.t-(p.tr??-9)<.42){if(G.t-(p.te??-9)>.5){p.te=G.t;G.esq=(G.esq||0)+1;for(const m of G.mains)m.ch=Math.min(2,m.ch+.3);ev(G,'esquive',p.x,p.z)}}else{G.pris=(G.pris||0)+1;blesse(G,atk,src)}}
+function dangers(G,dt){const A=20+G.t*.08,V=vivants(G);let P=palier(G,PLUIES);
+  if(P&&!G.fin){G.pluieT-=dt;if(G.pluieT<=0){G.pluieT=P[1]*(.8+rnd(G)*.4);const n=V.length>1?Math.max(1,Math.ceil(P[2]*.7)):P[2];for(const j of V){G.J=j;const p=G.p;for(let i=0;i<n;i++){const a=rnd(G)*TAU,l=i===0?0:i===1?0:2.5+rnd(G)*4,v=i===0&&p.bouge?G.S.vit*.95:0;G.dg.push({x:p.x+p.fx*v+cos(a)*l,z:p.z+p.fz*v+sin(a)*l,r:2.5,t:.95+i*.14,t0:.95+i*.14})}}ev(G,'alerte')}}
+  for(const g of G.dg){g.t-=dt;if(g.t<=0){ev(G,'chute',g.x,g.z,g.r);for(const j of G.js)if(!j.p.mort&&hyp(j.p.x-g.x,j.p.z-g.z)<g.r+.1){G.J=j;vise1(G,A)}}}G.dg=G.dg.filter(g=>g.t>0);
+  P=palier(G,BELIERS);if(P&&!G.fin){G.belierT-=dt;if(G.belierT<=0&&G.en.filter(e=>e.belier).length<P[2]*(V.length>1?1.5:1)){G.belierT=P[1]/(V.length>1?1.4:1);const[x,z]=bord(G),e=nait(G,'guerrier',x,z,{m:4,belier:true});e.r=.8;e.v*=1.25;e.xp*=5;e.bc=1}}}
+function belier(G,e,dt,d,dx,dz){const p=G.p;
+  if(e.da>0){e.da-=dt;const v=25*dt;e.x+=cos(e.a)*v;e.z+=sin(e.a)*v;e.ph+=dt*2.5;if(!e.th&&hyp(p.x-e.x,p.z-e.z)<e.r+.65){e.th=1;vise1(G,22+G.t*.09,e)}if(e.da<=0){e.rec=1;e.bc=2.6+rnd(G)*1.5}return true}
+  if(e.ch>0){e.ch-=dt;if(e.ch>.28)e.a=atan2(dz,dx);if(e.ch<=0){e.da=.44;e.th=0;ev(G,'charge',e.x,e.z)}return true}
+  e.bc-=dt;if(e.bc<=0&&d<10&&d>2.5&&!(e.rec>0)&&!(e.aveugle>0)){e.ch=.85;ev(G,'alerte');return true}return false}
+
+/* ---------- un pas de temps ---------- */
+// I : les commandes du joueur, ou une liste, une par joueur. c et n : carte choisie et numéro du choix
+export function step(G,I,dt){const Is=Array.isArray(I)?I:[I];
+  if(G.fin){G.finT-=dt;if(G.fin==='defaite')return}
+  for(const j of G.js){const c=Is[j.i]&&Is[j.i].c;if(c!=null&&j.choix&&Is[j.i].n===j.nc){G.J=j;if(c==='r')relance(G);else choisir(G,c)}}
+  if(G.js.some(j=>j.choix))return;G.t+=dt;
+  for(let i=G.q.length-1;i>=0;i--){const q=G.q[i];q.t-=dt;if(q.t<=0){G.q.splice(i,1);G.J=q.J;q.f()}}
+  for(const j of G.js){G.J=j;if(j.p.mort)aTerre(G,dt);else marche(G,Is[j.i]||{},dt)}
+  if(!G.fin){auPif(G);apparait(G,dt);pasFailles(G,dt);dangers(G,dt)}pasFx(G,dt);
+  monde(G,dt);for(const j of G.js){G.J=j;verifie(G)}G.J=G.js[0]}
+// un joueur tombé se relève quand l'autre reste près de lui
+function aTerre(G,dt){const p=G.p,a=G.js.find(j=>!j.p.mort&&hyp(j.p.x-p.x,j.p.z-p.z)<2.6);if(G.fin)return;p.rv=Math.max(0,p.rv+(a?dt/2.4:-dt/6));if(p.rv>=1){p.rv=0;p.mort=false;p.pv=G.S.pv*.5;p.inv=2;p.charges=2;ev(G,'debout',p.x,p.z);explose(G,p.x,p.z,6,20+G.niv*6,null,{pousse:12})}}
+function marche(G,I,dt){const p=G.p,S=G.S;
+  let mx=I.x||0,mz=I.z||0;const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l}p.bouge=l>.15;
+  if(p.charges<2){p.rech-=dt;if(p.rech<=0){p.charges++;p.rech=S.rech}}
+  if(I.roule&&p.roul<=0&&p.charges>0){if(p.charges===2)p.rech=S.rech;p.charges--;p.roul=.34;p.inv=Math.max(p.inv,.4);p.rx=p.bouge?mx/Math.min(1,l):p.fx;p.rz=p.bouge?mz/Math.min(1,l):p.fz;p.tr=G.t;ev(G,'roule');const rx=G.pas.roulade||0;if(rx){const x=p.x,z=p.z,r=2.6+rx*.8;G.q.push({J:G.J,t:.16,f:()=>{ev(G,'comete',x,z,r,'#ffd98a');explose(G,x,z,r,(26+G.niv*9)*rx,ROUL,{pousse:7})}})}if(S.P.cape){const x=p.x,z=p.z;G.q.push({J:G.J,t:.3,f:()=>{ev(G,'boum',x,z,3.4,'#ffd98a');explose(G,x,z,3.4,28+G.niv*5,null,{pousse:5})}})}}
+  G.vise=I.vx==null?null:{x:I.vx,z:I.vz};if(G.veut>0){G.veut-=dt;if(pret(G)>=1)joint(G)}if(I.fus)joint(G);
+  p.inv=Math.max(0,p.inv-dt);if(p.roul>0){p.roul-=dt;p.x+=p.rx*16.5*dt;p.z+=p.rz*16.5*dt;p.fx=p.rx;p.fz=p.rz}else if(p.bouge){p.x+=mx*S.vit*dt;p.z+=mz*S.vit*dt;p.fx=mx/Math.min(1,l);p.fz=mz/Math.min(1,l)}
+  if(p.roul>0)pres(G,p.x,p.z,1.7,e=>{if(e.rl>G.t)return;e.rl=G.t+.5;touche(G,e,14+G.niv*2.5,ROUL,{pousse:9,dx:e.x-p.x,dz:e.z-p.z});});
+  if(S.P.bottes&&p.bouge&&!(G.boT>G.t)){G.boT=G.t+.28;G.zo.push({J:G.J,x:p.x,z:p.z,r:1.15,t:1.9,tic:0,d:5+G.niv*.7,s:null,k:'braise',c:'#ffa21e'})}
+  for(const o of G.obs){const dx=p.x-o.x,dz=p.z-o.z,d=hyp(dx,dz),m=o.r+.4;if(d<m&&d>.001){p.x=o.x+dx/d*m;p.z=o.z+dz/d*m}}
+  {const d=hyp(p.x,p.z);if(d>RAYON){p.x*=RAYON/d;p.z*=RAYON/d}}
+  if(!p.mort)p.pv=Math.min(S.pv,p.pv+S.regen*dt);
+  // charge : un peu avec le temps, surtout en tuant avec cette main ; au-delà de 1, c'est la surcharge
+  for(const m of G.mains){const g=Math.min(m.bank,.075*dt);m.bank=Math.min(.6,m.bank-g);m.ch=Math.min(2,m.ch+(dt*.02+g)*S.cad*(m.ch>=1?.8:1))}
+  }
+function monde(G,dt){
+  let enc=0;const V=vivants(G);if(!V.length)return;
+  for(const e of G.en){if(e.mort)continue;e.hit-=dt;G.J=presDe(G,e.x,e.z);const p=G.p;
+    if(e.feu>0){e.feu-=dt;e.ft=(e.ft||0)+dt;if(e.ft>.5){e.ft=0;const j=G.J;G.J=e.feuJ||j;touche(G,e,e.feuD*.5/Math.max(1,G.S.dmg),e.feuS,{sec:1,muet:1});G.J=j;if(e.mort)continue}if(e.feu<=0)e.feuD=0}
+    if(e.froid>0)e.froid-=dt;if(e.aveugle>0)e.aveugle-=dt;if(e.faible>0)e.faible-=dt;if(e.lent>0)e.lent-=dt;
+    e.x+=e.kx*dt*4;e.z+=e.kz*dt*4;const fr=Math.max(0,1-dt*7);e.kx*=fr;e.kz*=fr;
+    if(e.gel>0){e.gel-=dt;continue}
+    const dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz)||.01;if(d<4.8)enc+=e.elite||e.boss?4:1;
+    if(e.dort){if(d<13){e.dort=false;ev(G,'reveil',e.x,e.z)}continue}
+    if(e.boss&&!bossIA(G,e,dt,d))continue;
+    let v=e.v*(e.froid>0?.62:1)*(e.lent>0?.5:1)*(e.boss&&e.final?1.2:1),vx=dx/d,vz=dz/d;if(e.aveugle>0){const a=e.ph*TAU+G.t*2;vx=cos(a);vz=sin(a);v*=.5}
+    const D=ENNEMIS[e.k];e.cd-=dt;if(e.belier&&belier(G,e,dt,d,dx,dz))continue;
+    // toucher un corps blesse, même sans coup : on ne traverse la horde qu'en roulade
+    if(d<e.r+.3&&!e.boss&&!(e.aveugle>0)&&p.roul<=0&&!((e.ct||0)>G.t)){e.ct=G.t+.7;blesse(G,e.atk*.5,e)}
+    if(e.rec>0){e.rec-=dt;if(!e.boss)continue}
+    if(e.att>0&&!e.boss){e.att-=dt;if(!e.tir){const q=v*.4*dt;if(d>e.r+.5){e.x+=cos(e.a)*q;e.z+=sin(e.a)*q}}
+      if(e.att<=0){e.rec=e.elite?.5:.32;e.cd=e.tir?2.2+rnd(G):e.elite?.7:.55+rnd(G)*.3;if(e.tir){G.tirs.push({x:e.x,z:e.z,vx:vx*7,vz:vz*7,t:2.4,atk:e.atk,r:.36});ev(G,'son','mage')}
+        else{let da=Math.abs(atan2(dz,dx)-e.a);if(da>Math.PI)da=TAU-da;ev(G,'griffe',e);if(d<e.r+D.al&&(da<1.05||d<e.r+.3))blesse(G,e.atk,e)}}continue}
+    if(e.tir&&d<e.tir){v=d<5?-v*.6:0;if(e.cd<=0&&!(e.aveugle>0)){e.att=D.el;e.a=atan2(vz,vx);continue}}
+    if(d>e.r+.45||v<0){e.x+=vx*v*dt;e.z+=vz*v*dt}e.a=atan2(vz,vx);e.ph+=dt*Math.abs(v)/D.pas;
+    if(!e.tir&&!e.boss&&d<e.r+D.al*.72&&!(e.aveugle>0)&&e.cd<=0)e.att=D.el;
+    if(e.boss&&d<e.r+.7&&e.cd<=0){e.cd=.8;blesse(G,e.atk*.5,e)}
+    if(d>36&&!e.elite&&!e.boss){const[x,z]=bord(G);e.x=x;e.z=z}}
+  G.encercle+=(enc-G.encercle)*Math.min(1,dt*6);
+  grille(G);
+  // les corps se repoussent
+  for(const e of G.en){if(e.mort||e.dort)continue;const cx=Math.floor(e.x/CASE),cz=Math.floor(e.z/CASE);let n=0;for(let i=cx-1;i<=cx+1&&n<9;i++)for(let j=cz-1;j<=cz+1&&n<9;j++){const c=G.grid.get((i+500)*1000+j+500);if(c)for(const f of c){if(f.id<=e.id||f.mort)continue;const x=e.x-f.x,z=e.z-f.z,m=(e.r+f.r)*.92,q=x*x+z*z;if(q<m*m&&q>1e-6){const d=Math.sqrt(q),k=(m-d)/d*.3,we=e.boss?0:e.elite?.15:1,wf=f.boss?0:f.elite?.15:1;e.x+=x*k*we;e.z+=z*k*we;f.x-=x*k*wf;f.z-=z*k*wf;n++}}}}
+  for(const o of G.obs)pres(G,o.x,o.z,o.r,(e,d)=>{if(e.boss||d<.01)return;const m=o.r+e.r;e.x=o.x+(e.x-o.x)/d*m;e.z=o.z+(e.z-o.z)/d*m});
+  for(const j of V){G.J=j;volent(G,dt);
+    // petits sorts
+    for(const m of G.mains){m.t-=dt;if(m.t<=0){const ok=petit(G,m);m.t=ok?ELEMENTS[m.el].cd*puis(.97,m.rang-1)/(G.furie>0?2.6:1):.1;if(ok)ev(G,'lance',m.i)}}}
+  bulles(G,dt);
+  for(let i=G.pr.length-1;i>=0;i--){const q=G.pr[i];G.J=q.J;q.t-=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;let fini=q.t<=0;if(!fini)pres(G,q.x,q.z,q.r,e=>{if(fini||q.vus.has(e.id))return;q.vus.add(e.id);touche(G,e,q.d,q.s,{pousse:q.pousse||.8,dx:q.vx,dz:q.vz});if(q.exp){ev(G,'petitboum',q.x,q.z,q.exp,q.c);pres(G,q.x,q.z,q.exp,f=>f!==e&&touche(G,f,q.d*.65,q.s,{muet:1}))}if(--q.perce<=0)fini=true});if(fini){G.pr[i]=G.pr[G.pr.length-1];G.pr.pop()}}
+  for(let i=G.on.length-1;i>=0;i--){const o=G.on[i];G.J=o.J;o.r+=o.v*dt;pres(G,o.x,o.z,o.r,(e,d)=>{if(o.vus.has(e.id))return;o.vus.add(e.id);e.faible=4;touche(G,e,o.d,o.s,{pousse:o.pousse,dx:e.x-o.x,dz:e.z-o.z});if(o.gel)gele(G,e,o.gel)});if(o.br)o.br(o);if(o.r>=o.m)G.on.splice(i,1)}
+  for(let i=G.zo.length-1;i>=0;i--){const z=G.zo[i];G.J=z.J;z.t-=dt;z.tic-=dt;if(z.k==='trou'){pres(G,z.x,z.z,z.r*1.25,(e,d)=>{if(e.boss||d<.5)return;const k=Math.min(d,(e.elite?4:12)*dt);e.x-=(e.x-z.x)/d*k;e.z-=(e.z-z.z)/d*k});}
+    else if(z.tic<=0){z.tic=.4;pres(G,z.x,z.z,z.r,e=>{if(z.k==='vapeur'){if(!e.boss)e.aveugle=1.6}else e.lent=.6;touche(G,e,z.d,z.s,{muet:1})})}if(z.t<=0){G.zo.splice(i,1);z.fin&&z.fin()}}
+  for(let i=G.co.length-1;i>=0;i--){const c=G.co[i];G.J=c.J;c.t-=dt;if(c.t<=0){G.co.splice(i,1);ev(G,'comete',c.x,c.z,c.r,c.c);explose(G,c.x,c.z,c.r,c.d,c.s,{pousse:4});c.br&&c.br()}}
+  for(let i=G.tirs.length-1;i>=0;i--){const q=G.tirs[i];q.t-=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;for(const j of G.js)if(q.t>0&&!j.p.mort&&hyp(q.x-j.p.x,q.z-j.p.z)<q.r+.42&&j.p.inv<=0){G.J=j;blesse(G,q.atk);q.t=0}if(q.t<=0)G.tirs.splice(i,1)}
+  // gemmes
+  for(let i=G.gem.length-1;i>=0;i--){const g=G.gem[i];if(!g.J||g.J.p.mort)g.J=null;G.J=g.J||presDe(G,g.x,g.z);const p=G.p,dx=p.x-g.x,dz=p.z-g.z,d=hyp(dx,dz);if(g.vole||d<G.S.aimant){g.vole+=dt;const v=(5+g.vole*34)*dt;if(d<.6+v){G.xp+=g.v;G.xpTot+=g.v;ev(G,'gemme');G.gem[i]=G.gem[G.gem.length-1];G.gem.pop();while(G.xp>=xpPour(G.niv)){G.xp-=xpPour(G.niv);G.niv++;for(const j of G.js){j.attente++;G.J=j;ev(G,'niveau',G.niv)}}}else{g.x+=dx/d*v;g.z+=dz/d*v}}}
+  // lieux
+  for(const j of V)for(const L of G.lieux){if(L.pris||j.p.mort)continue;G.J=j;const p=G.p,S=G.S,d=hyp(L.x-p.x,L.z-p.z);
+    if(L.k==='coffre'&&d<1.7){L.pris=true;ev(G,'ouvre',L);G.js.forEach(k=>k.coffres.push('coffre'))}
+    // marcher sur une pierre d'élément l'ouvre tout de suite ; le pouvoir la brise aussi à distance
+    if(L.k==='pierre'&&d<2.6){L.pris=true;ev(G,'pierre',L);G.pierres.push(L.el)}
+    if(L.k==='source'&&d<2.2&&p.pv<S.pv*.9){L.pris=true;ev(G,'boit',L);soigne(G,S.pv*.5)}
+    if(L.k==='repaire'&&!G.boss&&!L.ne&&d<42&&G.phase==='horde'){L.ne=true;G.boss=nait(G,'boss',L.x,L.z,{dort:true})}}
+  if(G.boss&&G.boss.dort){const m=G.t/60;G.boss.pvm=G.boss.pv=ENNEMIS.boss.pv*(.7+m*.42+m*m*.09)}
+  if(G.en.some(e=>e.mort))G.en=G.en.filter(e=>!e.mort)}
+// empreinte de la partie, pour vérifier que les deux ordinateurs sont d'accord
+export const empreinte=G=>{let h=G.rng|0;const a=v=>h=Math.imul(h^(v*1024|0),16777619);a(G.t);a(G.en.length);for(const j of G.js){a(j.p.x);a(j.p.z);a(j.p.pv)}for(const e of G.en){a(e.x);a(e.z);a(e.pv)}return h>>>0};

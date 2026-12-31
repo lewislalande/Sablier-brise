@@ -1,6 +1,6 @@
 // Règles du jeu, sans affichage : même graine et mêmes entrées, même partie.
 // step(G, entrée, dt) fait avancer le monde et remplit G.ev, que l'affichage lit puis vide.
-import {DUREE,RAYON,ELEMENTS,FUSIONS,OBJETS,PASSIFS,EQUIP,RARETES,HEROS,TALENTS,NIVEAUX,ENNEMIS,VAGUES,FAILLES,BULLES,PLUIES,BELIERS,RANGMAX,PALIERS,FORMES,POUVOIRS,COMBOS,CARTES,EVTS,paire,xpPour} from './data.js';
+import {DUREE,RAYON,ELEMENTS,FUSIONS,OBJETS,PASSIFS,EQUIP,RARETES,HEROS,TALENTS,NIVEAUX,ENNEMIS,VAGUES,FAILLES,BULLES,PLUIES,BELIERS,RANGMAX,PALIERS,FORMES,POUVOIRS,COMBOS,CRAINT,RESISTE,FORCE,ASSAUTS,RELAIS,CARTES,EVTS,paire,xpPour} from './data.js';
 
 // Deux ordinateurs jouent la même partie chacun de leur côté : chaque calcul doit donner le même résultat au bit près.
 // + - * / et la racine sont garantis par la norme, pas les sinus des navigateurs : on fait les nôtres.
@@ -15,16 +15,16 @@ const ev=(G,...a)=>{a.J=G.J;G.ev.push(a)};
 
 export const main=(el,i)=>({el,i,rang:1,ch:.35,t:.3+i*.4,bank:0,f:[],n:0,n2:0,ec:0,s:{id:el,els:[el],main:i}});
 // Chaque joueur a ses affaires. G.J est « le joueur dont on s'occupe » : G.p, G.S, G.mains… renvoient toujours les siennes.
-const PERSO=['p','S','mains','elfes','vise','furie','epaule','veut','choix','nc','attente','relances','coffres','pierres','vues','obj','pas','eq','ceT','boT','releve','esq','pris','bulles','vuPret','pf','gaT','perso','boucl','cbT'];
+const PERSO=['p','S','mains','elfes','vise','furie','epaule','veut','choix','nc','attente','relances','coffres','pierres','vues','obj','pas','eq','ceT','boT','releve','esq','pris','bulles','vuPret','pf','gaT','perso','boucl','cbT','res','echT','echN'];
 // ce que le joueur apporte de son camp. Vient aussi de l'autre ordinateur : on ne garde que ce qui existe
 export const persoOk=o=>{o=o&&typeof o==='object'?o:{};const t={};for(const k in TALENTS)t[k]=Math.max(0,Math.min(3,(o.t&&o.t[k])|0));const L=Array.isArray(o.f)?o.f:[];
   return{h:HEROS[o.h]?o.h:'rodeur',t,f:Object.values(FORMES).flatMap(F=>Object.keys(F).filter(f=>F[f].os&&L.includes(f)))}};
-const joueur=(els,i,n,o)=>({i,perso:o,boucl:0,cbT:0,p:{x:n>1?(i?2.2:-2.2):0,z:0,fx:0,fz:1,pv:1,roul:0,rx:0,rz:1,charges:o.h==='ombre'?3:2,rech:0,inv:0,bouge:false,mort:false,rv:0},S:null,vise:null,mains:els.map(main),
+const joueur=(els,i,n,o)=>({i,perso:o,res:null,echT:0,echN:0,boucl:0,cbT:0,p:{x:n>1?(i?2.2:-2.2):0,z:0,fx:0,fz:1,pv:1,roul:0,rx:0,rz:1,charges:o.h==='ombre'?3:2,rech:0,inv:0,bouge:false,mort:false,rv:0},S:null,vise:null,mains:els.map(main),
   elfes:[-1,1].map(k=>({x:k*.55+(n>1?(i?2.2:-2.2):0),z:0,vx:0,vz:0,k})),furie:0,epaule:true,veut:0,choix:null,nc:0,attente:0,relances:3+o.t.rel,coffres:[],pierres:[],vues:[],obj:{},pas:{},eq:{},ceT:0,boT:0,releve:false,esq:0,pris:0,bulles:0,vuPret:0,pf:null,gaT:0});
 // els : ['feu','vent'] seul, ou une paire par joueur
 // opt : niv, difficulté de 0 à 4 · persos, un camp par joueur
 export function creer(els,seed,terre=0,opt={}){
-  const T=Array.isArray(els[0])?els:[els],G={rng:seed|0,dif:Math.max(0,Math.min(NIVEAUX.length-1,opt.niv|0)),or:0,combos:0,oh:[],terre:CARTES[terre]?terre:0,mares:[],evt:null,evtT:70,evtV:[],evtN:0,t:0,ev:[],en:[],id:1,grid:new Map(),pr:[],zo:[],on:[],co:[],q:[],gem:[],tirs:[],lieux:[],obs:[],fx:[],failles:[],
+  const T=Array.isArray(els[0])?els:[els],G={rng:seed|0,dif:Math.max(0,Math.min(NIVEAUX.length-1,opt.niv|0)),or:0,combos:0,oh:[],as:null,asT:ASSAUTS.debut,asV:null,terre:CARTES[terre]?terre:0,mares:[],evt:null,evtT:70,evtV:[],evtN:0,t:0,ev:[],en:[],id:1,grid:new Map(),pr:[],zo:[],on:[],co:[],q:[],gem:[],tirs:[],lieux:[],obs:[],fx:[],failles:[],
     js:T.map((e,i)=>joueur(e,i,T.length,persoOk((opt.persos||[])[i]))),J:null,bul:[],bulT:9,niv:1,xp:0,dg:[],pluieT:0,belierT:0,xpTot:0,tues:0,fermees:0,spawnT:0,eliteT:150,failleT:0,phase:'horde',fin:null,degats:{},boss:null,encercle:0,fusions:0,unions:0};
   G.J=G.js[0];for(const k of PERSO)Object.defineProperty(G,k,{get(){return this.J[k]},set(v){this.J[k]=v}});
   carte(G);for(const j of G.js){G.J=j;calc(G);G.p.pv=G.S.pv}G.J=G.js[0];grille(G);return G}
@@ -47,7 +47,15 @@ function carte(G){
 function calc(G){
   const C=HEROS[G.perso.h],t=G.perso.t,H=G.perso.h,o=k=>G.obj[k]||0,q=k=>G.pas[k]||0,e={},P={};Object.entries(G.eq).forEach(([slot,p])=>{if(p.rar==='legendaire')P[slot]=true;Object.entries(p.st).forEach(([k,v])=>e[k]=(e[k]||0)+v)});const E=k=>e[k]||0;
   G.S={P,chm:H==='ombre'?3:2,dmg:(1+E('dmg'))*(1+t.force*.05),zone:1+o('loupe')*.18+E('zone'),duree:1,cad:1+o('ressort')*.22+E('cad')+(H==='mage'?.35:0),nb:P.coiffe?1:0,fus:1+o('puiss')*.34,echo:o('echo'),reste:0,
-    pv:C.pv+t.vie*12+q('coeur')*35+E('pv'),regen:.15+q('coeur')*.35+E('regen'),vit:C.vit*(1+q('bottes')*.09+E('vit')+t.vit*.025),rech:2.3/(1+q('bottes')*.15),aimant:3.6+t.aim*.8,crit:.05+E('crit')+(H==='ombre'?.08:0),arm:C.arm+E('arm')}}
+    pv:C.pv+t.vie*12+q('coeur')*35+E('pv'),regen:.15+q('coeur')*.35+E('regen'),vit:C.vit*(1+[0,.1,.16][nbEl(G,'vent')]+q('bottes')*.09+E('vit')+t.vit*.025),rech:2.3/(1+q('bottes')*.15+[0,.35,.6][nbEl(G,'vent')]),aimant:3.6+t.aim*.8,crit:.05+E('crit')+(H==='ombre'?.08:0),arm:C.arm+E('arm')}}
+// les trois esprits d'un joueur : deux au combat, un en réserve
+export const tous=G=>G.res?[...G.mains,G.res]:G.mains;
+export const nbEl=(G,el)=>(G.mains[0].el===el?1:0)+(G.mains[1].el===el?1:0);
+// ce qu'un monstre craint : un sort de deux éléments profite du meilleur des deux
+export const effet=(e,els)=>{const c=els.includes(CRAINT[e.k]),r=els.every(k=>k===RESISTE[e.k]);return c?(e.boss?FORCE.bossC:FORCE.craint):r?(e.boss?FORCE.bossR:FORCE.resiste):1};
+function relais(G,i){const a=G.mains[i],n=G.res;if(!n||G.echT>G.t||G.p.mort)return;G.echT=G.t+RELAIS;G.echN++;n.ch=Math.max(n.ch,a.ch);n.bank=Math.max(n.bank,a.bank);n.i=i;n.s={id:n.el,els:[n.el],main:i};n.t=.35;n.ec=0;G.mains[i]=n;a.i=2;a.s={id:a.el,els:[a.el],main:null};G.res=a;calc(G);
+  // celui qui entre frappe en arrivant
+  const o=G.elfes[i],r=4.4*G.S.zone,d=dmgDe(G,n)*2.6;ev(G,'change',n.el,i,o.x,o.z,r);explose(G,o.x,o.z,r,d,n.s,{pousse:n.el==='vent'?9:4,muet:1});if(n.el==='givre')pres(G,o.x,o.z,r,e=>gele(G,e,1.1))}
 const forme=(m,f)=>m.f.includes(f),aForme=(G,f)=>G.mains.some(m=>forme(m,f));
 export const nbDe=(G,m)=>m.rang+G.S.nb;
 export const dmgDe=(G,m)=>ELEMENTS[m.el].dmg*(1+.32*(m.rang-1));
@@ -65,12 +73,12 @@ function touche(G,e,d,s,o={}){
   if(e.mort)return;
   // un boss qu'on tire du sommeil se dresse d'abord : rien ne le blesse pendant ce temps
   if(e.dort)reveille(G,e);if(e.eveil>G.t)return;
-  const S=G.S,p=G.p;let m=S.dmg;if(G.perso.h==='barbare')m*=1+Math.min(.35,G.encercle*.014);if(s&&s.fus&&e.elite)m*=2;
+  const S=G.S,p=G.p;let m=S.dmg;if(G.perso.h==='barbare')m*=1+Math.min(.35,G.encercle*.014);if(s&&s.fus&&e.elite)m*=2;let ef=1;if(s&&s.els){ef=effet(e,s.els);m*=ef;if(s.els.includes('foudre')&&(e.elite||e.boss||e.or||e.belier))m*=[1.15,1.4,1.65][nbEl(G,'foudre')]}
   const crit=rnd(G)<S.crit;if(crit)m*=2;d=d*m*(.92+rnd(G)*.16);
   // face à un boss, les pouvoirs ne dépassent jamais une part de sa vie toutes les 2,5 secondes
   if(e.boss&&s&&(s.fus||s.id==='bulle'||s.id==='bombe')){if(!(e.fwT>G.t)){e.fwT=G.t+2.5;e.fw=0}d=Math.min(d*.8,Math.max(0,e.pvm*.11*(G.js.length>1?1.3:1)-e.fw));e.fw+=d;if(d<=0)return}
   e.pv-=d;e.hit=.13;if(s){G.degats[s.id]=(G.degats[s.id]||0)+d}
-  ev(G,'coup',e,d,crit,o.muet?1:0,s&&s.id);
+  ev(G,'coup',e,d,crit,o.muet?1:0,s&&s.id,ef>1?1:ef<1?-1:0);
   if(o.pousse&&!e.boss){const k=o.pousse*(e.elite||e.belier?.2:ENNEMIS[e.k].lourd?.35:1)/Math.max(.6,e.r*1.6),l=hyp(o.dx,o.dz)||1;e.kx+=o.dx/l*k;e.kz+=o.dz/l*k}
   if(s&&s.els&&!o.sec){if(s.main!=null&&e.pv>0)combo(G,e,d,s);statut(G,e,d,s)}
   // une fusion coupe l'attaque en préparation du gardien
@@ -94,7 +102,7 @@ function combo(G,e,d,s){const k=s.id,feu=e.feu>0,fr=e.froid>0||e.gel>0,ch=e.choc
   if(c==='givre+vent'){const a0=rnd(G)*TAU;e.froid=0;for(let i=0;i<6;i++)G.pr.push({J:G.J,k:'fleche',x,z,vx:cos(a0+i/6*TAU)*16,vz:sin(a0+i/6*TAU)*16,a:a0+i/6*TAU,t:.36,r:.45*G.S.zone,d:b*1.1,s:COMBO,perce:2,c:ELEMENTS.givre.c,pousse:1.5,exp:0,vus:new Set([e.id])});pres(G,x,z,r,f=>{f.froid=Math.max(f.froid,2)})}
   if(c==='foudre+vent'){e.choc=0;pres(G,x,z,r*1.6,(f,q)=>{if(f.boss||q<.7)return;const t=Math.min(q-.5,f.elite?.6:2.4);f.x+=(x-f.x)/q*t;f.z+=(z-f.z)/q*t;f.kx=f.kz=0});G.q.push({J:G.J,t:.12,f:()=>explose(G,x,z,r*.8,b*1.35,COMBO,{muet:1})})}}
 function tue(G,e,s){
-  if(e.mort)return;e.mort=true;G.tues++;ev(G,'mort',e);const g=e.elite?.5:.05;if(s&&s.main!=null)G.mains[s.main].bank+=g;else if(s&&(s.id==='bulle'||s.id==='bombe'))G.mains.forEach(m=>m.bank+=g*.5);
+  if(e.mort)return;e.mort=true;G.tues++;ev(G,'mort',e);const g=(e.elite?.5:.05)*(s&&s.els&&s.els.includes(CRAINT[e.k])?1.5:1);if(e.feu>0&&nbEl(G,'feu')){let n=nbEl(G,'feu')>1?5:3;const D=e.feuD,S=e.feuS;pres(G,e.x,e.z,2.6,f=>{if(n>0&&f!==e&&!(f.feu>0)){n--;f.feu=2.6;f.feuD=Math.max(f.feuD||0,D);f.feuS=S;f.feuJ=G.J}})}if(s&&s.main!=null)G.mains[s.main].bank+=g;else if(s&&(s.id==='bulle'||s.id==='bombe'))G.mains.forEach(m=>m.bank+=g*.5);
   if(e.gel>0&&aForme(G,'bris')){const x=e.x,z=e.z;ev(G,'cassure',x,z,3.2);pres(G,x,z,3.2,f=>f!==e&&gele(G,f,1.5))}
   if(s&&s.id==='foudre'&&s.main!=null&&forme(G.mains[s.main],'surt')){const x=e.x,z=e.z,d=dmgDe(G,G.mains[s.main])*1.3;G.q.push({J:G.J,t:.07,f:()=>{ev(G,'petitboum',x,z,2.1,ELEMENTS.foudre.c);explose(G,x,z,2.1*G.S.zone,d,SURT,{pousse:4,muet:1})}})}
   if(e.gel>0){ev(G,'eclats',e.x,e.z);pres(G,e.x,e.z,1.8,f=>touche(G,f,e.pvm*.18+4,e.feuS||s,{sec:1,muet:1}))}
@@ -205,9 +213,9 @@ function butin(G,src){let r=Math.min(99.99,rnd(G)*100+6*G.dif),rar='commun';for(
   return{slot,rar,st,n:rar==='legendaire'?D.leg:D.noms[rang(rar)],pouv:rar==='legendaire'?D.pouv:null}}
 function soigne(G,v){G.p.pv=Math.min(G.S.pv,G.p.pv+v);ev(G,'soin',v)}
 function carteDe(G,avoir){
-  const W=[],[A,B]=G.mains,jum=A.el===B.el;
+  const W=[],T=tous(G);
   // deux elfes du même élément : une seule carte, pour le moins avancé des deux
-  for(const m of jum?[A.rang<=B.rang?A:B]:G.mains)if(m.rang<RANGMAX)W.push([{k:'main',id:'main'+m.i,i:m.i,rang:m.rang+1},2.2]);
+  for(const m of T)if(m.rang<RANGMAX&&!T.some(q=>q!==m&&q.el===m.el&&(q.rang<m.rang||q.rang===m.rang&&q.i<m.i)))W.push([{k:'main',id:'main'+m.i,i:m.i,rang:m.rang+1},m.i===2?1.3:2.2]);
   for(const id in OBJETS)if((G.obj[id]||0)<OBJETS[id].max)W.push([{k:'obj',id,rang:(G.obj[id]||0)+1},{echo:.6}[id]||1.1]);
   for(const id in PASSIFS)if((G.pas[id]||0)<PASSIFS[id].max)W.push([{k:'pas',id,rang:(G.pas[id]||0)+1},.8]);
   let L=W.filter(([c])=>!avoir.some(a=>a.id===c.id));
@@ -216,16 +224,18 @@ function carteDe(G,avoir){
 function propose(G){const L=[];while(L.length<3){const c=carteDe(G,L);if(c.k==='soin')break;L.push(c)}
   // tout est au maximum : un soin direct, sans écran
   if(!L.length){G.attente--;soigne(G,40);return}G.vues=L.map(c=>c.id);G.nc++;G.choix={type:'niveau',cartes:L}}
+// une recrue arrive au niveau des autres : changer n'est jamais une punition
+function reserve(G,el){const n=main(el,2);n.rang=Math.min(G.mains[0].rang,G.mains[1].rang);n.ch=1;n.s.main=null;return n}
 export function relance(G){if(G.relances>0&&G.choix&&G.choix.type==='niveau'){G.relances--;propose(G)}}
 export function choisir(G,i){
   const C=G.choix;if(!C)return;
-  if(C.type==='pierre'){G.choix=null;if(i<0){G.mains.forEach(m=>m.ch=Math.max(m.ch,1));return}const a=G.mains[i],n=main(C.el,i);n.rang=a.rang;n.ch=Math.max(1,a.ch);G.mains[i]=n;ev(G,'change',C.el,i);return}
-  if(C.type==='forme'){const f=C.cartes[i];if(!f)return;G.choix=null;const m=G.mains[C.i];m.f=[...m.f,f];ev(G,'evolue',m.el,C.i);return}
+  if(C.type==='pierre'){G.choix=null;const a=G.res;if(i===1){a.ch=Math.max(1,a.ch);a.rang=Math.min(RANGMAX,a.rang+1);return}G.res=reserve(G,C.el);ev(G,'recrue',C.el);return}
+  if(C.type==='forme'){const f=C.cartes[i];if(!f)return;G.choix=null;const m=tous(G)[C.i];m.f=[...m.f,f];ev(G,'evolue',m.el,C.i);return}
   if(C.type==='pouvoir'){const f=C.cartes[i];if(!f)return;G.choix=null;G.pf=f;ev(G,'evoluep');return}
   // le meilleur objet s'équipe seul ; un objet moins bon devient un soin
   if(C.type==='coffre'){G.choix=null;G.p.inv=Math.max(G.p.inv,.7);if(C.mieux){const av=G.S.pv;G.eq[C.piece.slot]=C.piece;calc(G);G.p.pv=Math.min(G.S.pv,G.p.pv+Math.max(0,G.S.pv-av));ev(G,'equipe',C.piece)}else soigne(G,Math.round(G.S.pv*.2));return}
   const c=C.cartes[i];if(!c)return;G.choix=null;G.attente--;
-  if(c.k==='main')G.mains[c.i].rang++;
+  if(c.k==='main'){tous(G)[c.i].rang++;if(G.res)G.res.rang=Math.max(G.res.rang,Math.min(G.mains[0].rang,G.mains[1].rang))}
   if(c.k==='obj')G.obj[c.id]=(G.obj[c.id]||0)+1;
   if(c.k==='pas'){G.pas[c.id]=(G.pas[c.id]||0)+1;if(c.id==='coeur')G.p.pv+=35}
   if(c.k==='soin')soigne(G,40);
@@ -233,21 +243,24 @@ export function choisir(G,i){
 function formesDe(G,m){const F=FORMES[m.el],L=Object.keys(F).filter(f=>!m.f.includes(f)&&(!F[f].os||G.perso.f.includes(f)));while(L.length>3){const i=Math.floor(rnd(G)*(L.length-1));L.splice(i,1)}return L}
 function verifie(G){
   if(G.choix||G.p.mort||G.fin)return;
-  for(const m of G.mains)if(m.f.length<PALIERS.filter(r=>m.rang>=r).length){G.nc++;G.choix={type:'forme',i:m.i,el:m.el,cartes:formesDe(G,m)};return}
+  for(const m of tous(G))if(m.f.length<PALIERS.filter(r=>m.rang>=r).length){G.nc++;G.choix={type:'forme',i:m.i,el:m.el,cartes:formesDe(G,m)};return}
   if((G.obj.puiss||0)>=2&&!G.pf){G.nc++;G.choix={type:'pouvoir',cartes:Object.keys(POUVOIRS)};return}
   if(G.coffres.length){const src=G.coffres.shift(),piece=butin(G,src),a=G.eq[piece.slot]||null,rg=k=>Object.keys(RARETES).indexOf(k);
     G.nc++;G.choix={type:'coffre',src,piece,avant:a,mieux:!a||rg(piece.rar)>rg(a.rar),cartes:[0]};return}
-  // les deux elfes ont déjà cet élément : la pierre les recharge, sans écran
-  if(G.pierres.length&&G.mains.every(m=>m.el===G.pierres[0])){G.pierres.shift();G.mains.forEach(m=>m.ch=Math.max(m.ch,1));return}
-  if(G.pierres.length){G.nc++;G.choix={type:'pierre',el:G.pierres.shift(),cartes:[0,1]};return}if(G.attente>0)propose(G)}
+  if(G.pierres.length){const el=G.pierres.shift(),m=tous(G).filter(m=>m.el===el).sort((a,b)=>a.rang-b.rang)[0];
+    // élément déjà dans l'équipe : il gagne un rang. Réserve vide : il y entre, sans écran. Sinon on choisit
+    if(m){if(m.rang<RANGMAX){m.rang++;ev(G,'renfort',el)}else soigne(G,30);G.mains.forEach(m=>m.ch=Math.max(m.ch,1));return}if(!G.res){G.res=reserve(G,el);ev(G,'recrue',el);return}G.nc++;G.choix={type:'pierre',el,cartes:[0,1]};return}if(G.attente>0)propose(G)}
 
 /* ---------- ennemis ---------- */
 const carteG=G=>CARTES[G.terre];
-function nait(G,role,x,z,o={}){const k=carteG(G).m[role]||role,D=ENNEMIS[k],m=G.t/60,f=(1+m*.5+m*m*.225)*(G.js.length>1?1.75:1)*(1+.35*G.dif),or=G.dif>0&&!D.boss&&!D.elite&&role!=='lutin'&&!o.ru&&!o.mau&&!o.belier&&rnd(G)<.0006+.0002*G.dif,pv=D.pv*f*(o.m||1)*(or?6:1);const e={id:G.id++,k,x,z,r:D.r,pv,pvm:pv,v:D.v*(.9+rnd(G)*.2)*(1+m*.042),atk:D.atk*(.62+Math.min(.38,m*.16)+m*.18)*(1+.16*G.dif),xp:D.xp,elite:D.elite,boss:D.boss,tir:D.tir,a:0,kx:0,kz:0,feu:0,froid:0,gel:0,aveugle:0,cd:rnd(G),hit:0,ph:rnd(G),att:0,rec:0,mort:false,...o};if(or){e.or=1;e.r*=1.35;e.v*=1.1}if(role==='rodeur'&&G.t>15&&rnd(G)<.085){e.bombe=true;e.v*=.8}G.en.push(e);return e}
+function nait(G,role,x,z,o={}){const k=carteG(G).m[role]||role,D=ENNEMIS[k],m=G.t/60,f=(1+m*.56+m*m*.26)*(G.js.length>1?1.75:1)*(1+.35*G.dif),or=G.dif>0&&!D.boss&&!D.elite&&role!=='lutin'&&!o.ru&&!o.mau&&!o.belier&&rnd(G)<.0006+.0002*G.dif,pv=D.pv*f*(o.m||1)*(or?6:1);const e={id:G.id++,k,x,z,r:D.r,pv,pvm:pv,v:D.v*(.9+rnd(G)*.2)*(1+m*.042),atk:D.atk*(.62+Math.min(.38,m*.16)+m*.18)*(1+.16*G.dif),xp:D.xp,elite:D.elite,boss:D.boss,tir:D.tir,a:0,kx:0,kz:0,feu:0,froid:0,gel:0,aveugle:0,cd:rnd(G),hit:0,ph:rnd(G),att:0,rec:0,mort:false,...o};if(or){e.or=1;e.r*=1.35;e.v*=1.1}if(role==='rodeur'&&G.t>15&&rnd(G)<.085){e.bombe=true;e.v*=.8}G.en.push(e);return e}
 function bord(G){if(G.js.length>1)auPif(G);for(let k=0;k<12;k++){const a=rnd(G)*TAU,d=(G.t<8?14:23)+rnd(G)*5,x=G.p.x+cos(a)*d*1.12,z=G.p.z+sin(a)*d;if(hyp(x,z)<RAYON)return[x,z]}return[G.p.x*.7,G.p.z*.7+20]}
 function apparait(G,dt){
-  let V=VAGUES[0];for(const v of VAGUES)if(G.t>=v[0])V=v;const i=VAGUES.indexOf(V),N=VAGUES[i+1];let vise=N?V[1]+(N[1]-V[1])*(G.t-V[0])/(N[0]-V[0]):V[1];vise=(vise+10*G.failles.length)*(1+.08*G.dif);if(G.dif)vise=Math.min(345,vise);if(G.js.length>1)vise=Math.min(345,vise*1.25);
-  G.spawnT-=dt;const viv=G.en.length;if(viv<vise&&G.spawnT<=0){G.spawnT=.1;const n=Math.min(9,1+Math.ceil((vise-viv)/22)),H={...V[2]};for(const[t,k,w]of carteG(G).plus)if(G.t>=t)H[k]=w;const tot=Object.values(H).reduce((a,b)=>a+b);let[bx,bz]=bord(G);for(let j=0;j<n;j++){let r=rnd(G)*tot,k;for(k in H){r-=H[k];if(r<=0)break}nait(G,k,bx+(rnd(G)-.5)*5,bz+(rnd(G)-.5)*5)}}
+  let V=VAGUES[0];for(const v of VAGUES)if(G.t>=v[0])V=v;const i=VAGUES.indexOf(V),N=VAGUES[i+1];let vise=N?V[1]+(N[1]-V[1])*(G.t-V[0])/(N[0]-V[0]):V[1];vise=(vise+10*G.failles.length)*(1+.08*G.dif);if(G.as&&G.as.av<=0)vise=Math.min(340,vise*1.18);if(G.dif)vise=Math.min(345,vise);if(G.js.length>1)vise=Math.min(345,vise*1.25);
+  G.spawnT-=dt;const viv=G.en.length;if(viv<vise&&G.spawnT<=0){G.spawnT=.1;const n=Math.min(9,1+Math.ceil((vise-viv)/22)),as=G.as&&G.as.av<=0?G.as:null,H={...V[2]};for(const[t,k,w]of carteG(G).plus)if(G.t>=t)H[k]=w;const tot=Object.values(H).reduce((a,b)=>a+b);let[bx,bz]=bord(G);for(let j=0;j<n;j++){let r=rnd(G)*tot,k;for(k in H){r-=H[k];if(r<=0)break}if(as&&rnd(G)<.8)k=as.gros&&rnd(G)<.55?'rodeur':as.k;nait(G,k,bx+(rnd(G)-.5)*5,bz+(rnd(G)-.5)*5)}}
+  // assaut : une espèce domine pendant un moment, annoncée à l'avance
+  if(G.as){const a=G.as;if(a.av>0){a.av-=dt;if(a.av<=0)ev(G,'assaut',a.m,1)}else if((a.t-=dt)<=0){G.as=null;G.asT=ASSAUTS.repos*(.85+rnd(G)*.3)}}
+  else if(G.phase==='horde'&&G.t<DUREE-40&&!(G.evt&&G.evt.k==='ruee')){G.asT-=dt;if(G.asT<=0){const L=['araignee','rodeur'];if(G.t>150)L.push('guerrier');if(G.t>200)L.push('mage');for(const[t,k]of carteG(G).plus)if(G.t>=t)L.push(k);const M=L.map(k=>carteG(G).m[k]||k),N=L.filter((k,i)=>M[i]!==G.asV&&(!G.asV||CRAINT[M[i]]!==CRAINT[G.asV])),k=pick(G,N.length?N:L),m=carteG(G).m[k]||k;G.asV=m;G.as={k,m,av:ASSAUTS.avant,t:ASSAUTS.t,t0:ASSAUTS.t,gros:k==='guerrier'||k==='mage'||k==='epouvantail'};ev(G,'assaut',m,0)}}
   if(G.t>G.eliteT&&G.t<DUREE){G.eliteT+=68;const[x,z]=bord(G);const e=nait(G,carteG(G).elite,x,z);ev(G,'elite',e)}
   if(G.t>=DUREE&&G.phase==='horde'){G.phase='final';if(G.boss){G.boss.final=true;G.boss.pvm=Math.max(G.boss.pvm*1.2,1);G.boss.pv=G.boss.pvm;G.boss.dort=false}else{const[x,z]=bord(G);G.boss=nait(G,carteG(G).boss,x,z,{final:true,m:1.05})}ev(G,'final')}}
 function pasFailles(G,dt){let P=null;for(const f of FAILLES)if(G.t>=f[0])P=f;if(P){G.failleT-=dt;if(G.failleT<=0&&G.failles.length<P[2]){auPif(G);for(let k=0;k<40;k++){const a=rnd(G)*TAU,d=17+rnd(G)*14,x=G.p.x+cos(a)*d,z=G.p.z+sin(a)*d;if(hyp(x,z)>RAYON-7||G.failles.some(f=>hyp(f.x-x,f.z-z)<15)||G.lieux.some(l=>hyp(l.x-x,l.z-z)<6))continue;const f={x,z,r:1.7,pv:P[3],pvm:P[3],t:0,sp:1};G.failles.push(f);ev(G,'faille',f);G.failleT=P[1];break}}}
@@ -274,7 +287,7 @@ function frappeBoss(G,e,A){
   if(A.k==='spirale'){const n=26+G.dif*4,s=rnd(G)<.5?1:-1;for(let i=0;i<n;i++)G.q.push({J:G.J,t:i*.085,f:()=>{if(!e.mort)for(let b=0;b<3;b++){const a=A.ang+s*i*.23+b*TAU/3;G.tirs.push({x:e.x,z:e.z,vx:cos(a)*7.2,vz:sin(a)*7.2,t:3,atk:e.atk*.6,r:.48})}}});e.repos=1.6}
   if(A.k==='vague')for(let b=-1;b<2;b++)for(let i=1;i<8;i++){const a=A.ang+b*.55,t=.35+i*.15;G.dg.push({x:e.x+cos(a)*(1.5+i*2.7),z:e.z+sin(a)*(1.5+i*2.7),r:1.9,t,t0:t,k:'spore'})}
   ev(G,'frappe',A)}
-function blesse(G,d,src){const p=G.p,niv=G.niv;if(p.inv>0||p.mort)return;if(G.perso.h==='chevalier'&&!(G.boucl>G.t)){G.boucl=G.t+8;p.inv=.5;ev(G,'bouclier',p.x,p.z);return}d=Math.max(1,d-G.S.arm)*(src&&src.faible>0?.7:1);p.pv-=d;p.inv=.16;ev(G,'blesse',d);if(G.S.P.ceinture&&p.pv>0&&!(G.ceT>G.t)){G.ceT=G.t+2.5;ev(G,'onde',p.x,p.z,4.5,'#ffd98a',0);explose(G,p.x,p.z,4.5,30+niv*5,null,{pousse:9})}if(p.pv<=0&&G.S.P.amulette&&!G.releve){G.releve=true;p.pv=G.S.pv*.5;p.inv=2.2;ev(G,'releve');explose(G,p.x,p.z,8,60+niv*8,null,{pousse:12})}if(p.pv<=0){p.pv=0;p.mort=true;p.rv=0;p.roul=0;p.bouge=false;ev(G,'tombe');if(!vivants(G).length){G.fin='defaite';G.finT=1.8}}}
+function blesse(G,d,src){const p=G.p,niv=G.niv;if(p.inv>0||p.mort)return;if(G.perso.h==='chevalier'&&!(G.boucl>G.t)){G.boucl=G.t+8;p.inv=.5;ev(G,'bouclier',p.x,p.z);return}d=Math.max(1,d-G.S.arm)*(src&&src.faible>0?.7:1)*[1,.78,.62][nbEl(G,'givre')];if(src&&src.id&&nbEl(G,'givre')&&!(src.gvT>G.t)){src.gvT=G.t+3;src.froid=2;gele(G,src,src.boss?0:1.1)}p.pv-=d;p.inv=.16;ev(G,'blesse',d);if(G.S.P.ceinture&&p.pv>0&&!(G.ceT>G.t)){G.ceT=G.t+2.5;ev(G,'onde',p.x,p.z,4.5,'#ffd98a',0);explose(G,p.x,p.z,4.5,30+niv*5,null,{pousse:9})}if(p.pv<=0&&G.S.P.amulette&&!G.releve){G.releve=true;p.pv=G.S.pv*.5;p.inv=2.2;ev(G,'releve');explose(G,p.x,p.z,8,60+niv*8,null,{pousse:12})}if(p.pv<=0){p.pv=0;p.mort=true;p.rv=0;p.roul=0;p.bouge=false;ev(G,'tombe');if(!vivants(G).length){G.fin='defaite';G.finT=1.8}}}
 
 /* ---------- attaques qui visent le joueur : seules ses jambes et sa roulade l'en sortent ---------- */
 const palier=(G,L)=>{let P=null;for(const f of L)if(G.t>=f[0])P=f;return P};
@@ -327,7 +340,7 @@ function marche(G,I,dt){const p=G.p,S=G.S;
   let mx=I.x||0,mz=I.z||0;const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l}p.bouge=l>.15;
   if(p.charges<S.chm){p.rech-=dt;if(p.rech<=0){p.charges++;p.rech=S.rech}}
   if(I.roule&&p.roul<=0&&p.charges>0){if(p.charges===S.chm)p.rech=S.rech;p.charges--;p.roul=.34;p.inv=Math.max(p.inv,.4);p.rx=p.bouge?mx/Math.min(1,l):p.fx;p.rz=p.bouge?mz/Math.min(1,l):p.fz;p.tr=G.t;ev(G,'roule');const rx=G.pas.roulade||0;if(rx){const x=p.x,z=p.z,r=2.6+rx*.8;G.q.push({J:G.J,t:.16,f:()=>{ev(G,'comete',x,z,r,'#ffd98a');explose(G,x,z,r,(26+G.niv*9)*rx,ROUL,{pousse:7})}})}if(S.P.cape){const x=p.x,z=p.z;G.q.push({J:G.J,t:.3,f:()=>{ev(G,'boum',x,z,3.4,'#ffd98a');explose(G,x,z,3.4,28+G.niv*5,null,{pousse:5})}})}}
-  G.vise=I.vx==null?null:{x:I.vx,z:I.vz};if(G.veut>0){G.veut-=dt;if(pret(G)>=1)joint(G)}if(I.fus)joint(G);
+  G.vise=I.vx==null?null:{x:I.vx,z:I.vz};if(G.veut>0){G.veut-=dt;if(pret(G)>=1)joint(G)}if(I.ech)relais(G,I.ech===2?1:0);if(I.fus)joint(G);
   p.inv=Math.max(0,p.inv-dt);if(p.roul>0){p.roul-=dt;p.x+=p.rx*16.5*dt;p.z+=p.rz*16.5*dt;p.fx=p.rx;p.fz=p.rz}else if(p.bouge){const mv=p.eau?.7:1;p.x+=mx*S.vit*mv*dt;p.z+=mz*S.vit*mv*dt;p.fx=mx/Math.min(1,l);p.fz=mz/Math.min(1,l)}
   if(p.roul>0)pres(G,p.x,p.z,1.7,e=>{if(e.rl>G.t)return;e.rl=G.t+.5;touche(G,e,14+G.niv*2.5,ROUL,{pousse:9,dx:e.x-p.x,dz:e.z-p.z});});
   if(S.P.bottes&&p.bouge&&!(G.boT>G.t)){G.boT=G.t+.28;G.zo.push({J:G.J,x:p.x,z:p.z,r:1.15,t:1.9,tic:0,d:5+G.niv*.7,s:null,k:'braise',c:'#ffa21e'})}

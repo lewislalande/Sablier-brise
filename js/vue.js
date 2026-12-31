@@ -235,7 +235,7 @@ function bruitage(G,e){const[k,a,b,c,d,f]=e,L=loin?.45:1,j=(n,vol,o)=>son.joue(n
     case'alerte':F('alerte',.5,{ecart:.2,max:2});break;case'chute':F('chute',.62,{ecart:.09});break;case'charge':if(typeof c!=='number')F('belier',.6,{ecart:.2});break;
     case'faille':F('faille',.8,{creux:.4});break;case'faillet':F('faillet',.8,{creux:.3});break;case'fermee':F('fermee',1,{creux:.6,tenue:.5});break;
     case'bulle':j('bulle',.3);break;case'prise':F('evolue',.5,{ton:1.35,creux:.3});F(a==='gel'?'givb':a==='boum'?'feub':'bulle',.8);break;
-    case'pierre':F('pierre',.8,{creux:.35});break;case'change':F('niveau',.8,{ton:.85});break;case'stop':F('faillet',1,{ton:.75,creux:.5});break;
+    case'pierre':F('pierre',.8,{creux:.35});break;case'change':F({feu:'surcharge',givre:'givb',foudre:'surcharge',vent:'esquive'}[a],.6,{creux:.2});break;case'assaut':if(!b)F('prepare',.7,{creux:.3});break;case'stop':F('faillet',1,{ton:.75,creux:.5});break;
     case'evolue':case'evoluep':F('evolue',1,{creux:.7,tenue:1.1,fixe:1});break;case'niveau':F('niveau',.55,{fixe:1});break;
     case'gemme':if(!loin)son.gemme();break;case'soin':F('bulle',.5,{ton:.8});break;case'ouvre':F('coffre',.8);break;
     case'roule':j('roule',.55,{bus:'fort'});break;case'esquive':F('esquive',.9,{creux:.6,tenue:.2});break;
@@ -248,7 +248,7 @@ function bruitage(G,e){const[k,a,b,c,d,f]=e,L=loin?.45:1,j=(n,vol,o)=>son.joue(n
   son.place()}
 function evenement(G,e){bruitage(G,e);const[k,a,b,c,d,f,g]=e;
   switch(k){
-    case'coup':{const cs=f?SORTS[f]?.c:'#fff3dc';a.fl=.09;a.som=(a.som||0)+b;if(!(a.nt>time)&&(c||R()<.55||a.elite||a.boss)){num(a.x,a.z,ENNEMIS[a.k].h+.3,a.som,cs||'#fff3dc',c?26:a.elite||a.boss?21:16);a.som=0;a.nt=time+.22}if(!d){if(R()<.4)FX.gerbe(a.x,a.z,2,cs||'#ffe2b0',3,.1)}break}
+    case'coup':{const ef=e[7]||0,cs=ef<0?'#a99da4':f?SORTS[f]?.c:'#fff3dc';a.fl=.09;a.som=(a.som||0)+b;if(!(a.nt>time)&&(c||R()<.55||a.elite||a.boss)){num(a.x,a.z,ENNEMIS[a.k].h+.3,a.som,cs||'#fff3dc',(c?26:a.elite||a.boss?21:16)*(ef>0?1.35:ef<0?.8:1));a.som=0;a.nt=time+.22}if(!d){if(R()<.4)FX.gerbe(a.x,a.z,2,cs||'#ffe2b0',3,.1)}break}
     case'mort':{const E=ENNEMIS[a.k];if(cadavres.length<90&&!a.boss)cadavres.push({k:a.k,x:a.x,z:a.z,a:a.a,f:horde[a.k]?Math.floor((a.ph%1+1)%1*horde[a.k].N):0,t:0,kx:a.kx*1.5+(R()-.5),kz:a.kz*1.5+(R()-.5)});FX.gerbe(a.x,a.z,a.elite?40:4,a.k==='araignee'||a.elite?'#c9e07a':'#f0e6cc',a.elite?8:3.4,a.elite?.3:.13);if(a.elite){FX.boum(a.x,a.z,3.2,'#c9e07a');fige(.05);tremble(.45);}break}
     case'griffe':{const D=ENNEMIS[a.k],r=(a.r+D.al)*2;FX.pose({x:a.x,z:a.z,y:.5,s0:r*.9,s1:r*1.05,rot:a.a,d:.24,c:col(DANGER),f:2,en:1});if(a.elite){tremble(.3);}break}
     case'fusionne':{const F=FUSIONS[a],[E1,E2]=a.split('+'),q=e[6],ec=e[7];if(!ec)for(const L of ELF[G.J.i]){L.ulti=time;L.tenu=time+.8}FX.aspire(b,c,3.4,16,ELEMENTS[E1].c,.2);FX.aspire(b,c,3.4,16,ELEMENTS[E2].c,.2);FX.pose({x:b,z:c,y:.9,s0:.6,s1:5+q*2,d:.4,c:col(F.c),f:1});FX.dome(b,c,3+q,F.c,.35,1);FX.flash(b,c,F.c,35+30*q,.3);FX.gerbe(b,c,20,F.c,8,.22);FX.onde(b,c,6+q*2,.35,.015*q);if(!ec)sceau(a,b,c,Math.min(5.2,F.r&&F.r>2?F.r*.8:3.6));if(!ec&&time-unionT>.1){chiffres.push({x:b,z:c,y:3.3,t:-.5,v:q>1.75?F.n+' surchargé'+(/^(Lance|Chaudière|Tornade|Colère|Cage|Glaciation|Trombe)/.test(F.n)?'e':''):F.n,c:F.c,s:q>1.75?34:26});fige(.03*q);}tremble(.12+.14*q);break}
@@ -277,7 +277,8 @@ function evenement(G,e){bruitage(G,e);const[k,a,b,c,d,f,g]=e;
     case'faillet':FX.boum(a.x,a.z,2.4,'#ff8a9a');tremble(.2);break;
     case'fermee':FX.dome(a.x,a.z,7,'#fff0c8',.7,1.5);FX.onde(a.x,a.z,12,.6,.04);FX.gerbe(a.x,a.z,60,'#ffe6a0',9,.26,{d:.9});FX.flash(a.x,a.z,'#ffe6a0',70,.5);fige(.06);tremble(.4);break;
     case'pierre':FX.dome(a.x,a.z,5,ELEMENTS[a.el].c,.6,1.4);FX.gerbe(a.x,a.z,60,ELEMENTS[a.el].c,9,.28,{y:2});FX.gravats(a.x,a.z,16,8);fige(.05);tremble(.3);break;
-    case'change':FX.aspire(G.p.x,G.p.z,6,40,ELEMENTS[a].c,.5);FX.pose({x:G.p.x,z:G.p.z,s0:7,s1:1,d:.6,c:col(ELEMENTS[a].c),f:7});break;
+    case'change':{const c1=ELEMENTS[a].c,X=c??G.p.x,Z=d??G.p.z,r=f||4;FX.aspire(X,Z,r,14,c1,.2);FX.boum(X,Z,r*.8,c1);if(a==='givre')FX.givre(X,Z,r);if(a==='foudre')FX.foudre(X+2,13,Z-3,X,.1,Z,c1,.42,.26,3);FX.flash(X,Z,c1,40,.3);tremble(.22);break}
+    case'recrue':FX.aspire(G.p.x,G.p.z,6,30,ELEMENTS[a].c,.5);FX.F.eclate(G.p.x,G.p.z,2.6,ELEMENTS[a].c,.4,a);FX.pose({x:G.p.x,z:G.p.z,s0:7,s1:1,d:.6,c:col(ELEMENTS[a].c),f:7});break;
     case'combo':{const c1=ELEMENTS[a.split('+')[0]].c,c2=ELEMENTS[a.split('+')[1]].c,J=G.J,V=J.cbV||(J.cbV={});if(a==='feu+givre'){FX.F.eclate(b,c,d*.75,'#8fdcff',.5,'givre');FX.boum(b,c,d*.8,'#ffd0a0');FX.givre(b,c,d);FX.gerbe(b,c,14,'#d8f4ff',9,.24)}else if(a==='feu+foudre'){FX.boum(b,c,d,'#ffb04a');FX.gerbe(b,c,12,'#e2c4ff',10,.22)}else if(a==='feu+vent'){FX.F.eclate(b,c,d*.8,'#ff9a3a',.4);FX.pose({x:b,z:c,s0:.5,s1:d*1.4,d:.4,c:col('#ff9a3a'),f:13});FX.gerbe(b,c,16,'#ffb43c',8,.24)}else if(a==='givre+vent'){FX.F.eclate(b,c,d*.7,'#4ce2b0',.4,'vent');FX.givre(b,c,d*.8);FX.gerbe(b,c,14,'#d8fff4',9,.22)}else if(a==='foudre+vent'){FX.F.eclate(b,c,d*.7,'#4ce2b0',.4,'vent');FX.F.eclate(b,c,d*.6,'#c79bff',.3,'foudre');FX.aspire(b,c,d*1.6,14,'#c9b0ff',.2);FX.flash(b,c,'#c79bff',26,.2)}else FX.pose({x:b,z:c,s0:.4,s1:1.8,d:.25,c:col(c1),f:1});
       // le nom du combo ne revient pas à chaque coup
       if(J.i===moi&&!(V[a]>time)&&!(V._>time)){V[a]=time+7;V._=time+1.6;chiffres.push({x:b,z:c,y:2.6,t:-.35,v:COMBOS[a].n,c:a.split('+')[0]===a.split('+')[1]?c1:'#ffe9a0',s:27})}break}

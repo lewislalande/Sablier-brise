@@ -61,7 +61,7 @@ export class Cadence{
   // i : commande lue maintenant ; elle part pour le groupe g+D
   // Le délai D suit la connexion : chacun règle le sien d'après l'avance avec laquelle l'autre reçoit ses commandes.
   aPoser(){return this.moi.length<=this.g+this.D}
-  pose(i){let j=i;while(this.moi.length<=this.g+this.D){this.moi.push(j);j={...i,roule:false,fus:false,c:null}}this.expedie()}
+  pose(i){let j=i;while(this.moi.length<=this.g+this.D){this.moi.push(j);j={...i,roule:false,fus:false,ech:0,c:null}}this.expedie()}
   // appelé quand le groupe g commence : combien de commandes de l'autre avait-on d'avance ?
   note(){this.minM=Math.min(this.minM,this.recuG-this.g);if(++this.vueM>=Math.round(60/this.N)){this.marge=this.minM;this.num++;this.minM=9;this.vueM=0}}
   manque(){this.minM=-1}
@@ -71,9 +71,9 @@ export class Cadence{
     else if(m.s>=1){if(++this.serie>=(this.pause||4)&&this.D>1){this.D--;this.serie=0;this.age=0;this.baisse=true}}else this.serie=0}
   // vitesse d'écoulement : celui qui est en avance ralentit un peu, l'autre accélère un peu
   rythme(){return 1-Math.max(-.08,Math.min(.08,this.ecart*.04))}
-  expedie(){const de=this.acq+1,a=this.moi.length,L=this.moi.slice(Math.max(de,a-90),a);this.der=performance.now();const m={d:Math.max(de,a-90),l:L.map(i=>[i.x,i.z,i.vx,i.vz,(i.roule?1:0)|(i.fus?2:0),i.c??null,i.n??0]),a:this.recuG,g:this.g+this.k/this.N,s:this.marge,n:this.num};if(this.h)m.h=this.h;this.duo.envoie(m)}
+  expedie(){const de=this.acq+1,a=this.moi.length,L=this.moi.slice(Math.max(de,a-90),a);this.der=performance.now();const m={d:Math.max(de,a-90),l:L.map(i=>[i.x,i.z,i.vx,i.vz,(i.roule?1:0)|(i.fus?2:0)|((i.ech&3)<<2),i.c??null,i.n??0]),a:this.recuG,g:this.g+this.k/this.N,s:this.marge,n:this.num};if(this.h)m.h=this.h;this.duo.envoie(m)}
   recoit(m){if(!Array.isArray(m.l))return;const nb=v=>typeof v==='number'&&Number.isFinite(v)?v:0,co=(v,b)=>Math.max(-b,Math.min(b,nb(v)));
-    m.l.slice(0,90).forEach((q,k)=>{const g=m.d+k;if(g!==this.recuG+1||!Array.isArray(q))return;this.recuG=g;this.lui[g]={x:co(q[0],1),z:co(q[1],1),vx:q[2]===null?null:co(q[2],200),vz:q[2]===null?null:co(q[3],200),roule:!!(q[4]&1),fus:!!(q[4]&2),c:q[5]==='r'?'r':Number.isInteger(q[5])?q[5]:null,n:nb(q[6])}});
+    m.l.slice(0,90).forEach((q,k)=>{const g=m.d+k;if(g!==this.recuG+1||!Array.isArray(q))return;this.recuG=g;this.lui[g]={x:co(q[0],1),z:co(q[1],1),vx:q[2]===null?null:co(q[2],200),vz:q[2]===null?null:co(q[3],200),roule:!!(q[4]&1),fus:!!(q[4]&2),ech:Math.min(2,(q[4]>>2)&3),c:q[5]==='r'?'r':Number.isInteger(q[5])?q[5]:null,n:nb(q[6])}});
     if(m.a>this.acq&&m.a<this.moi.length)this.acq=m.a;if(typeof m.g==='number'){const e=this.g+this.k/this.N-m.g-this.duo.ping/2/(this.N*16.67);this.ecart+=(Math.max(-6,Math.min(6,e))-this.ecart)*.1}this.regle(m);if(m.h){const[g,h]=m.h;if(this.hash[g]===undefined)this.hash[g]=h;else if(this.hash[g]!==h)this.divergence=true}}
   pret(){return this.recuG>=this.g&&this.moi[this.g]!==undefined}
   controle(g,h){this.h=[g,h];if(this.hash[g]===undefined)this.hash[g]=h;else if(this.hash[g]!==h)this.divergence=true}

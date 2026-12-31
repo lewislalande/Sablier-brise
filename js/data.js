@@ -151,3 +151,20 @@ export const BELIERS=[[30,13,1],[120,9,2],[240,7,4],[380,5.5,5],[520,4.5,7]];
 export const FAILLES=[[40,40,1,1],[150,36,2,1],[300,34,3,2],[430,27,4,2],[540,22,5,3]];
 // un niveau toutes les 20 secondes environ, du début à la fin
 export const xpPour=n=>49*n-22;
+
+// ce que chaque monstre craint, et ce à quoi il résiste
+export const CRAINT={araignee:'givre',rodeur:'feu',guerrier:'foudre',mage:'vent',veuve:'feu',corbeau:'vent',epouvantail:'feu',bourdon:'vent',fleur:'feu',scarabe:'foudre',papillon:'givre',scarabor:'foudre',grenouille:'foudre',bolet:'feu',vase:'givre',gout:'givre',follet:'vent',vasegeant:'givre',reine:'givre',crapaud:'foudre',boss:'foudre'};
+export const RESISTE={araignee:'vent',rodeur:'givre',guerrier:'feu',mage:'foudre',veuve:'vent',corbeau:'givre',epouvantail:'foudre',bourdon:'foudre',fleur:'vent',scarabe:'feu',papillon:'vent',scarabor:'feu',grenouille:'givre',bolet:'foudre',vase:'feu',gout:'feu',follet:'feu',vasegeant:'foudre',reine:'vent',crapaud:'givre',boss:'feu'};
+export const FORCE={craint:1.6,resiste:.6,bossC:1.35,bossR:.75};
+// le rôle de chaque élément, actif tant que l'esprit combat ; plus fort avec deux esprits du même élément
+export const ROLES={
+  feu:{n:'Nettoie les foules',d:'Un ennemi qui meurt en brûlant enflamme ses voisins'},
+  givre:{n:'Te protège',d:'Tu encaisses mieux, et qui te touche gèle'},
+  foudre:{n:'Tue les gros',d:'Frappe bien plus fort les boss et les élites'},
+  vent:{n:'Te rend rapide',d:'Tu cours plus vite, tes roulades reviennent plus tôt'},
+};
+// une seule espèce déferle : l'annonce laisse le temps de changer d'esprit. avant, durée, repos entre deux
+export const ASSAUTS={debut:58,avant:9,t:22,repos:34};
+export const RELAIS=2.5; // secondes entre deux échanges avec la réserve
+export const PLURIEL={araignee:'Les tisseuses',rodeur:'Les rôdeurs d’os',guerrier:'Les guerriers d’os',mage:'Les mages d’os',corbeau:'Les corbeaux',epouvantail:'Les épouvantails',bourdon:'Les bourdons',fleur:'Les croqueuses',scarabe:'Les scarabées',papillon:'Les papillons',grenouille:'Les grenouilles',bolet:'Les bolets',vase:'Les golems de vase',follet:'Les feux follets'};
+export const LE={feu:'le feu',givre:'le givre',foudre:'la foudre',vent:'le vent'};

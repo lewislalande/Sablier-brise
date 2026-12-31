@@ -4,7 +4,7 @@ import * as T from 'three';
 import {geo} from './singe.js';
 const R=Math.random,TAU=Math.PI*2,NP=40;
 // sombre, franc, clair
-const TONS={feu:['#d9480a','#ff8a18','#ffec8c'],coeur:['#ff7c14','#ffbe34','#fff6c4'],givre:['#2a6fd0','#74ccff','#f4feff'],foudre:['#5a22b8','#ab66ff','#fff2a4'],vent:['#0f8a70','#4ce2b0','#ecfff4'],fumee:['#33262f','#59454e','#8a727a'],vapeur:['#6f95b4','#b9d6e6','#f0f8fb']};
+const TONS={feu:['#d9480a','#ff8a18','#ffec8c'],coeur:['#ff7c14','#ffbe34','#fff6c4'],givre:['#2a6fd0','#74ccff','#f4feff'],foudre:['#5a22b8','#ab66ff','#fff2a4'],vent:['#0f8a70','#4ce2b0','#ecfff4'],fumee:['#33262f','#59454e','#8a727a'],or:['#b06c12','#ffcf4e','#fffbe0'],fer:['#3e4254','#9aa3ba','#f4f7ff'],ombre:['#0f3d2c','#3fbf86','#d8ffe9'],temps:['#5a3aa0','#d19bff','#fff0ff'],vapeur:['#6f95b4','#b9d6e6','#f0f8fb']};
 // au sol, une trace sombre et mate : le rouge vif reste réservé au danger
 export const SOL={feu:'#4a2212',givre:'#2a6fb8',foudre:'#3c1a72',vent:'#12594c','':'#33262f'};
 const C1=new T.Color(),H={};

@@ -25,7 +25,7 @@ export const FUSIONS={
   'vent+vent':{n:'Trombe',c:'#7dffbe',ic:'entrave',vis:'point',r:7,d:'Tout est aspiré, puis projeté au loin'},
 };
 // couleurs et noms par identifiant de dégâts
-export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},combo:{n:'Combos',c:'#ffe9a0',ic:'prisme'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
+export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},combo:{n:'Combos',c:'#ffe9a0',ic:'prisme'},heros:{n:'Sort de héros',c:'#ffe2a8',ic:'courroux'},monture:{n:'Chevauchée',c:'#ffd87a',ic:'bond'},colosse:{n:'Le Colosse',c:'#ffd87a',ic:'force'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
 
 // bulles à attraper avec les elfes
 export const BULLES={
@@ -54,7 +54,7 @@ export const FORMES={
   foudre:{orag:{n:'Orage',ic:'courroux',d:'La foudre tombe du ciel'},ramu:{n:'Ramure',ic:'souffle',d:'L’éclair se divise'},surt:{n:'Surtension',ic:'foudre',d:'Les ennemis foudroyés explosent'},fil:{n:'Fil d’orage',ic:'ressort',d:'Un éclair relie l’esprit à toi et coupe tout ce qui passe',os:1}},
   vent:{reto:{n:'Boomerang',ic:'roulade',d:'Les lames reviennent vers l’esprit'},siph:{n:'Siphon',ic:'entrave',d:'L’esprit attire les ennemis'},faux:{n:'Grande faux',ic:'cri',d:'Un coup circulaire fauche tout autour'},trmb:{n:'Mini-tornades',ic:'comete',d:'De petites tornades partent chasser la horde',os:1}},
 };
-export const POUVOIRS={gean:{n:'Colosse',ic:'loupe',d:'Un pouvoir gigantesque'},rafa:{n:'Rafale',ic:'souffle',d:'Le pouvoir frappe à trois endroits'},sill:{n:'Sillage',ic:'forge',d:'Le sol reste dangereux après le pouvoir'}};
+export const POUVOIRS={gean:{n:'Démesure',ic:'loupe',d:'Un pouvoir gigantesque'},rafa:{n:'Rafale',ic:'souffle',d:'Le pouvoir frappe à trois endroits'},sill:{n:'Sillage',ic:'forge',d:'Le sol reste dangereux après le pouvoir'}};
 // Raretés du butin. m : puissance · p : chances selon la source, en %
 export const RARETES={
   commun:{n:'Commun',c:'#d8d2c4',m:1,p:{coffre:62,veuve:38,boss:0}},
@@ -88,11 +88,11 @@ export const COMBOS={
 export const NIVEAUX=['I','II','III','IV','V'];
 // ce qui reste d'une partie à l'autre, payé en os. h : héros · t : force d'âme, par rangs
 export const HEROS={
-  rodeur:{n:'Orvane',mod:'ranger',c:'#f2b84b',pv:125,vit:6.6,arm:1,prix:0,d:'Équilibré'},
-  chevalier:{n:'Aldric',mod:'knight',c:'#7fc4ff',pv:155,vit:6.1,arm:1,prix:0,d:'Son bouclier arrête un coup toutes les 8 secondes'},
-  mage:{n:'Malo',mod:'hmage',c:'#d19bff',pv:105,vit:6.5,arm:0,prix:0,d:'Son pouvoir se charge bien plus vite'},
-  ombre:{n:'Nox',mod:'hombre',c:'#7be0a8',pv:110,vit:7.1,arm:0,prix:120,d:'Trois roulades au lieu de deux, et des critiques'},
-  barbare:{n:'Brann',mod:'squelette',piece:'brann',c:'#ff8f5a',pv:145,vit:6.4,arm:1,prix:0,d:'Plus il est encerclé, plus il frappe fort'},
+  rodeur:{n:'Orvane',mod:'ranger',c:'#f2b84b',pv:125,vit:6.6,arm:1,prix:0,d:'Équilibré',sn:'Flèche de chasse',sic:'lame',cd:8,sd:'Traverse tout. Les ennemis touchés encaissent bien plus de dégâts'},
+  chevalier:{n:'Aldric',mod:'knight',c:'#7fc4ff',pv:155,vit:6.1,arm:1,prix:0,d:'Son bouclier arrête un coup toutes les 8 secondes',sn:'Charge',sic:'cape',cd:9,sd:'Fonce derrière son bouclier, emporte la horde et l’assomme'},
+  mage:{n:'Malo',mod:'hmage',c:'#d19bff',pv:105,vit:6.5,arm:0,prix:0,d:'Son pouvoir se charge bien plus vite',sn:'Arrêt du temps',sic:'sablier',cd:15,sd:'Tout se fige dans une bulle, même les tirs'},
+  ombre:{n:'Nox',mod:'hombre',c:'#7be0a8',pv:110,vit:7.1,arm:0,prix:120,d:'Trois roulades au lieu de deux, et des critiques',sn:'Pas de l’ombre',sic:'cape',cd:10,sd:'Se téléporte et laisse un double que la horde attaque'},
+  barbare:{n:'Brann',mod:'squelette',piece:'brann',c:'#ff8f5a',pv:145,vit:6.4,arm:1,prix:0,d:'Plus il est encerclé, plus il frappe fort',sn:'Hache tournoyante',sic:'ressort',cd:9,sd:'Part, revient et ramène la horde. Rattrape-la pour la relancer plus tôt'},
 };
 export const TALENTS={
   vie:{n:'Vie',ic:'coeur',d:'Tu encaisses plus'},force:{n:'Force',ic:'comete',d:'Tous tes sorts font plus mal'},vit:{n:'Vitesse',ic:'bottes',d:'Tu cours plus vite'},
@@ -168,3 +168,24 @@ export const ASSAUTS={debut:58,avant:9,t:22,repos:34};
 export const RELAIS=2.5; // secondes entre deux échanges avec la réserve
 export const PLURIEL={araignee:'Les tisseuses',rodeur:'Les rôdeurs d’os',guerrier:'Les guerriers d’os',mage:'Les mages d’os',corbeau:'Les corbeaux',epouvantail:'Les épouvantails',bourdon:'Les bourdons',fleur:'Les croqueuses',scarabe:'Les scarabées',papillon:'Les papillons',grenouille:'Les grenouilles',bolet:'Les bolets',vase:'Les golems de vase',follet:'Les feux follets'};
 export const LE={feu:'le feu',givre:'le givre',foudre:'la foudre',vent:'le vent'};
+
+// les pactes : un grand avantage, un vrai défaut. Quatre au plus par partie. non : incompatible · duo : seulement à deux
+export const PACTES={
+  colere:{n:'Colère',ic:'courroux',c:'#ff7a4a',p:'Tes esprits frappent bien plus fort',m:'Tu ne peux plus rouler',non:['comete']},
+  verre:{n:'Cœur de verre',ic:'prisme',c:'#8fdcff',p:'Tous tes dégâts sont doublés',m:'Ta vie est divisée par deux',non:['sang']},
+  geant:{n:'Esprits géants',ic:'loupe',c:'#ffd257',p:'Tes esprits grandissent et touchent bien plus large',m:'Ils volent moins loin de toi'},
+  echo:{n:'Double éclat',ic:'cri',c:'#ff9af0',p:'Ton pouvoir part deux fois',m:'Il se charge bien plus lentement'},
+  comete:{n:'Comète',ic:'roulade',c:'#ffa21e',p:'Ta roulade devient une énorme explosion',m:'Tu n’en as plus qu’une',non:['colere']},
+  sang:{n:'Soif de sang',ic:'coeur',c:'#ff5a6e',p:'Chaque ennemi tué te soigne',m:'Ta vie descend toute seule',non:['verre','rage']},
+  rage:{n:'Dernier souffle',ic:'force',c:'#ff8a5a',p:'Plus tu es blessé, plus tu frappes fort',m:'Tu te soignes deux fois moins',non:['sang']},
+  maree:{n:'Marée d’os',ic:'souffle',c:'#d9c8a6',p:'Tu gagnes beaucoup plus d’expérience',m:'La horde est bien plus nombreuse'},
+  poudre:{n:'Os explosifs',ic:'comete',c:'#ffd34a',p:'Des ennemis explosent en mourant',m:'L’explosion te blesse aussi'},
+  course:{n:'Course folle',ic:'bottes',c:'#7dffbe',p:'Tu frappes bien plus fort en courant',m:'Bien moins fort à l’arrêt',non:['ancre']},
+  ancre:{n:'Statue',ic:'amulette',c:'#c9b8ff',p:'Immobile, tu frappes plus fort et tu ne crains presque rien',m:'Tu cours plus lentement',non:['course']},
+  lien:{n:'Frères d’armes',ic:'anneau',c:'#7fc4ff',p:'Près de ton ami, tu frappes bien plus fort',m:'Loin de lui, moins fort',duo:1},
+};
+export const PACTESMAX=4;
+// la chevauchée : une lumière sur la carte, dix secondes à dos d'esprit géant, pour toute l'équipe
+export const MONTURE={debut:115,repos:135,attend:30,t:10,v:13.5};
+// le Colosse : la jauge monte à chaque pouvoir lancé ; pleine, les esprits prêts fusionnent en géant
+export const COLOSSE={ulti:.095,duo:.058,t:13,v:8.5};

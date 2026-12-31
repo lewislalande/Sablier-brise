@@ -27,5 +27,5 @@ export function creeSinge(){if(!D)return null;const g=new T.Group(),temps={value
   const ail=[-1,1].map(k=>{const a=groupe(k*.07,.92,-.17);a.scale.x=k;for(const[r,l,w]of[[-.72,2.35,1.15],[-1.28,2.05,1.05],[-2.0,1.4,.9]]){const o=P(a,'mecheD',plume,0,0,-.02);o.rotation.z=r;o.scale.set(w*1.25,l*1.12,.5)}return a});
   const au=aura(g,'#ffb43c','#ff5a12');
   // t : temps, v : vitesse, niv : 0 à 2 évolutions, plein : pouvoir prêt
-  return{g,maj(t,v=0,niv=0,plein=0,A=null){const e=1+.2*niv+.32*plein;temps.value=t*(1+plein*.6);au(t,e);ail.forEach((a,i)=>{const k=i?1:-1;a.rotation.y=k*(.18+.34*Math.sin(t*(6+3*plein)));a.scale.set(k*(.8+.2*e),.8+.2*e,1)});vent.value=-v*.5;F.forEach(([o,s],i)=>o.scale.setScalar(s*(i<2?e:1+(e-1)*.55)));
+  return{g,tete,maj(t,v=0,niv=0,plein=0,A=null){const e=1+.2*niv+.32*plein;temps.value=t*(1+plein*.6);au(t,e);ail.forEach((a,i)=>{const k=i?1:-1;a.rotation.y=k*(.18+.34*Math.sin(t*(6+3*plein)));a.scale.set(k*(.8+.2*e),.8+.2*e,1)});vent.value=-v*.5;F.forEach(([o,s],i)=>o.scale.setScalar(s*(i<2?e:1+(e-1)*.55)));
     gestes('feu',{B,J,tete,g,ail},t,v,plein,A);q.rotation.y=Math.sin(t*2.2)*.35;q.rotation.x=Math.sin(t*1.6)*.2}}}

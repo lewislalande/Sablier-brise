@@ -25,7 +25,7 @@ export const FUSIONS={
   'vent+vent':{n:'Trombe',c:'#7dffbe',ic:'entrave',vis:'point',r:7,d:'Tout est aspiré, puis projeté au loin'},
 };
 // couleurs et noms par identifiant de dégâts
-export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
+export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},combo:{n:'Combos',c:'#ffe9a0',ic:'prisme'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
 
 // bulles à attraper avec les elfes
 export const BULLES={
@@ -49,10 +49,10 @@ export const RANGMAX=6;
 // évolutions : aux rangs 2 et 5, l'elfe prend une des formes de son élément. Le pouvoir en prend une au rang 2.
 export const PALIERS=[2,5];
 export const FORMES={
-  feu:{frag:{n:'Fragmentation',ic:'comete',d:'Chaque boule éclate en trois autres'},bras:{n:'Brasier',ic:'forge',d:'Le sol reste en feu'},cour:{n:'Couronne de feu',ic:'ressort',d:'Des flammes tournent autour de l’esprit'}},
-  givre:{lanc:{n:'Lances de glace',ic:'lame',d:'De grandes lances transpercent la horde'},bris:{n:'Brise-glace',ic:'prisme',d:'Un ennemi gelé qui meurt gèle ses voisins'},gard:{n:'Garde de givre',ic:'cape',d:'Une onde gèle tout autour de toi'}},
-  foudre:{orag:{n:'Orage',ic:'courroux',d:'La foudre tombe du ciel'},ramu:{n:'Ramure',ic:'souffle',d:'L’éclair se divise'},surt:{n:'Surtension',ic:'foudre',d:'Les ennemis foudroyés explosent'}},
-  vent:{reto:{n:'Boomerang',ic:'roulade',d:'Les lames reviennent vers l’esprit'},siph:{n:'Siphon',ic:'entrave',d:'L’esprit attire les ennemis'},faux:{n:'Grande faux',ic:'cri',d:'Un coup circulaire fauche tout autour'}},
+  feu:{frag:{n:'Fragmentation',ic:'comete',d:'Chaque boule éclate en trois autres'},bras:{n:'Brasier',ic:'forge',d:'Le sol reste en feu'},cour:{n:'Couronne de feu',ic:'ressort',d:'Des flammes tournent autour de l’esprit'},phen:{n:'Phénix',ic:'courroux',d:'Un oiseau de feu traverse toute la horde',os:1}},
+  givre:{lanc:{n:'Lances de glace',ic:'lame',d:'De grandes lances transpercent la horde'},bris:{n:'Brise-glace',ic:'prisme',d:'Un ennemi gelé qui meurt gèle ses voisins'},gard:{n:'Garde de givre',ic:'cape',d:'Une onde gèle tout autour de toi'},banq:{n:'Banquise',ic:'oeil',d:'Le sol gèle sous la horde',os:1}},
+  foudre:{orag:{n:'Orage',ic:'courroux',d:'La foudre tombe du ciel'},ramu:{n:'Ramure',ic:'souffle',d:'L’éclair se divise'},surt:{n:'Surtension',ic:'foudre',d:'Les ennemis foudroyés explosent'},fil:{n:'Fil d’orage',ic:'ressort',d:'Un éclair relie l’esprit à toi et coupe tout ce qui passe',os:1}},
+  vent:{reto:{n:'Boomerang',ic:'roulade',d:'Les lames reviennent vers l’esprit'},siph:{n:'Siphon',ic:'entrave',d:'L’esprit attire les ennemis'},faux:{n:'Grande faux',ic:'cri',d:'Un coup circulaire fauche tout autour'},trmb:{n:'Mini-tornades',ic:'comete',d:'De petites tornades partent chasser la horde',os:1}},
 };
 export const POUVOIRS={gean:{n:'Colosse',ic:'loupe',d:'Un pouvoir gigantesque'},rafa:{n:'Rafale',ic:'souffle',d:'Le pouvoir frappe à trois endroits'},sill:{n:'Sillage',ic:'forge',d:'Le sol reste dangereux après le pouvoir'}};
 // Raretés du butin. m : puissance · p : chances selon la source, en %
@@ -73,6 +73,34 @@ export const EQUIP={
   ceinture:{n:'Ceinture',ic:'ceinture',st:'pv',v:22,noms:['Ceinture de cuir','Ceinture ferrée','Ceinture du colosse'],leg:'Ceinture du géant',pouv:'Quand tu es touché, une onde de choc repousse la horde'},
   bottes:{n:'Bottes',ic:'bottes',st:'vit',v:.045,noms:['Bottes de marcheur','Bottes d’éclaireur','Bottes du vent'],leg:'Bottes de braise',pouv:'Tu laisses une traînée brûlante en marchant'},
 };
+// combos : le petit sort d'un esprit déclenche ce que l'autre a laissé sur l'ennemi. Entre joueurs aussi.
+export const COMBOS={
+  'feu+givre':{n:'Choc thermique',d:'Le feu fait éclater les ennemis givrés'},
+  'feu+vent':{n:'Embrasement',d:'Le vent emporte les flammes sur les voisins'},
+  'feu+foudre':{n:'Surcharge',d:'La foudre fait exploser les ennemis en feu'},
+  'foudre+givre':{n:'Conduction',d:'La foudre court entre les ennemis givrés'},
+  'givre+vent':{n:'Grêle',d:'Le vent arrache des éclats aux ennemis givrés'},
+  'foudre+vent':{n:'Attraction',d:'Le vent colle ensemble les ennemis foudroyés'},
+  'feu+feu':{n:'Résonance',d:'Le petit sort part parfois deux fois'},'givre+givre':{n:'Résonance',d:'Le petit sort part parfois deux fois'},
+  'foudre+foudre':{n:'Résonance',d:'Le petit sort part parfois deux fois'},'vent+vent':{n:'Résonance',d:'Le petit sort part parfois deux fois'},
+};
+// difficulté d'une carte : battre le boss ouvre le niveau suivant
+export const NIVEAUX=['I','II','III','IV','V'];
+// ce qui reste d'une partie à l'autre, payé en os. h : héros · t : force d'âme, par rangs
+export const HEROS={
+  rodeur:{n:'Orvane',mod:'ranger',c:'#f2b84b',pv:125,vit:6.6,arm:1,prix:0,d:'Équilibré'},
+  chevalier:{n:'Aldric',mod:'knight',c:'#7fc4ff',pv:155,vit:6.1,arm:1,prix:0,d:'Son bouclier arrête un coup toutes les 8 secondes'},
+  mage:{n:'Malo',mod:'hmage',c:'#d19bff',pv:105,vit:6.5,arm:0,prix:0,d:'Son pouvoir se charge bien plus vite'},
+  ombre:{n:'Nox',mod:'hombre',c:'#7be0a8',pv:110,vit:7.1,arm:0,prix:120,d:'Trois roulades au lieu de deux, et des critiques'},
+  barbare:{n:'Brann',mod:'squelette',piece:'brann',c:'#ff8f5a',pv:145,vit:6.4,arm:1,prix:0,d:'Plus il est encerclé, plus il frappe fort'},
+};
+export const TALENTS={
+  vie:{n:'Vie',ic:'coeur',d:'Tu encaisses plus'},force:{n:'Force',ic:'comete',d:'Tous tes sorts font plus mal'},vit:{n:'Vitesse',ic:'bottes',d:'Tu cours plus vite'},
+  aim:{n:'Ramassage',ic:'aimant',d:'L’expérience vient de plus loin'},rel:{n:'Relance',ic:'ressort',d:'Une relance de plus par partie'},
+};
+export const PRIXT=[40,100,200],PRIXF=150,PRIXC=80;
+// tenues : une couleur et un accessoire
+export const TENUES={or:{n:'Dorée'},nuit:{n:'Nocturne'}};
 export const CLASSES={tisseur:{n:'Tisseur',mod:'ranger',c:'#f2b84b',pv:125,vit:6.6,arm:1},allie:{n:'Allié',mod:'knight',c:'#7fc4ff',pv:125,vit:6.6,arm:1}};
 // el : élan avant le coup, en secondes · al : allonge au-delà du corps · pas : longueur d'une foulée
 export const ENNEMIS={

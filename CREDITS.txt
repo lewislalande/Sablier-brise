@@ -7,3 +7,4 @@ Rendu : three.js 0.160.0 (MIT).
 Esprit de feu : modele 3D d apres un dessin fourni par Lewis.
 Esprits de givre, de foudre et de vent : modeles originaux du jeu, dans le meme style.
 Monstres des lavandes et du marais, Reine des frelons, Crapaud-roi : modeles originaux du jeu.
+Heros Malo et Nox : KayKit Adventurers (Kay Lousberg), CC0. Brann : modele original du jeu, d apres une image fournie par Lewis, anime avec le squelette KayKit.

@@ -29,10 +29,10 @@ export class Duo{
   salue(r=false){this.salon.dit('bonjour',{id:this.id,hote:this.hote,...this.moi,pret:this.pretM,r})}
   recoit(e,p){if(this.fini)return;const t=performance.now();
     if(e==='bonjour'){if(p.id===this.id)return;if(this.ami&&this.ami.id!==p.id){if(this.hote)this.salon.dit('plein',{a:p.id});return}if(p.hote===this.hote){if(!this.hote)return;return}
-      const neuf=!this.ami;this.ami={id:p.id,nom:nomPropre(p.nom),els:p.els};this.pretA=!!p.pret;this.vuA=t;this.dit('ami',this.ami);if(!p.r)this.salue(true);if(neuf){this.patiente();if(this.hote)this.direct()}return}
+      const neuf=!this.ami;this.ami={id:p.id,nom:nomPropre(p.nom),els:p.els,pe:p.pe};this.pretA=!!p.pret;this.vuA=t;this.dit('ami',this.ami);if(!p.r)this.salue(true);if(neuf){this.patiente();if(this.hote)this.direct()}return}
     if(e==='plein'){if(p.a===this.id){this.dit('etat','plein');this.ferme(false)}return}
     if(!this.ami||p.de!==this.ami.id)return;this.vuA=t;
-    if(e==='choix'){this.ami.els=p.els;this.ami.nom=nomPropre(p.nom);this.pretA=!!p.pret;this.dit('ami',this.ami)}
+    if(e==='choix'){this.ami.els=p.els;this.ami.pe=p.pe;this.ami.nom=nomPropre(p.nom);this.pretA=!!p.pret;this.dit('ami',this.ami)}
     else if(e==='go'){this.dit('go',p)}
     else if(e==='sdp')this.sdp(p.s);else if(e==='ice')this.glace(p.c);
     else if(e==='j')this.jeu(p.m);else if(e==='bye')this.part('bye')}

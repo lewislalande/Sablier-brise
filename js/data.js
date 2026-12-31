@@ -136,7 +136,7 @@ export const CARTES=[
   {id:'marais',n:'Le marais bleu',c:'#4fd0dc',boss:'crapaud',bn:'Le Crapaud-roi',mort:'Le Crapaud-roi est tombé',m:{araignee:'grenouille',rodeur:'bolet',guerrier:'vase',mage:'follet'},elite:'vasegeant',plus:[]}];
 // événements de la partie, un toutes les 90 secondes environ
 export const EVTS={
-  voleur:{n:'Voleur !',d:'Rattrape le chapardeur avant qu’il ne file',t:18},maudit:{n:'Coffre maudit',d:'Ouvre-le, puis survis à ses gardiens',t:45},
+  voleur:{n:'Voleur !',d:'Rattrape le chapardeur avant qu’il ne file',t:22},maudit:{n:'Coffre maudit',d:'Ouvre-le, puis survis à ses gardiens',t:45},
   cercle:{n:'Cercle ancien',d:'Reste dans le cercle pour l’éveiller',t:42},ruee:{n:'Ruée !',d:'Écarte-toi de leur chemin',t:9},
   bulles:{n:'Pluie de bulles',d:'Attrapes-en le plus possible',t:12},eclipse:{n:'Éclipse',d:'L’expérience compte double',t:24}};
 export const VAGUES=[
@@ -194,3 +194,6 @@ export const COLOSSE={ulti:.095,duo:.116,t:13,v:8.5};
 export const FOULE={pv:[1,1,1.75,2.45,3.1],vise:[1,1,1.25,1.4,1.5],boss:[1,1,1.3,1.5,1.65]};
 // une couleur par place, la même sur tous les écrans
 export const COULJ=['#ffd257','#7fc4ff','#ff9af0','#b6f08a'];
+
+// pendant l'événement : quoi faire, en trois mots, et sa couleur
+export const BUTS={voleur:['Rattrape-le','#ffd34a'],maudit:['Va l’ouvrir','#d58bff'],gardiens:['Abats les monstres marqués','#d58bff'],cercle:['Reste dedans','#ffe08a'],ruee:['Écarte-toi','#ff5a6e'],bulles:['Attrape les bulles','#ff9af0'],eclipse:['Expérience doublée','#9fb0ff']};

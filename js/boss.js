@@ -1,6 +1,6 @@
-// Les deux boss sculptés. Même style que les esprits ; animés ici, sans squelette.
+// Les trois boss sculptés. Même style que les esprits ; animés ici, sans squelette.
 import * as T from 'three';import {geo} from './singe.js';
-const D={},FICH={reine:'reine',crapaud:'crapaud'};
+const D={},FICH={boss:'grondecorne',reine:'reine',crapaud:'crapaud'};
 export async function chargeBoss(k){if(D[k]||!FICH[k])return;const j=await(await fetch(`modeles/${FICH[k]}.json`)).json(),G={};for(const n in j)G[n]=geo(j[n]);D[k]=G}
 export const bossPret=k=>!!D[k];
 export function creeBossS(k){const d=D[k],g=new T.Group(),coup={value:new T.Color(0)},peau=new T.MeshLambertMaterial({vertexColors:true});
@@ -10,6 +10,20 @@ export function creeBossS(k){const d=D[k],g=new T.Group(),coup={value:new T.Colo
   if(k==='reine'){const c=new T.Group();c.position.y=2.9;g.add(c);const bu=P(c,'buste',0,0,0),te=P(c,'tete',0,.95,.12),ve=P(c,'ventre',0,-.35,-.1),ai=[-1,1].flatMap(s=>[P(c,'aile',s*.22,.35,-.32,voile,s),P(c,'aile',s*.2,.1,-.36,voile,s*.72)]),br=[-1,1].flatMap(s=>[P(c,'bras',s*.38,.15,.18,peau,s),P(c,'bras',s*.32,-.15,.22,peau,s*.85)]);ai[1].rotation.z=.5;ai[3].rotation.z=-.5;g.scale.setScalar(1.12);
     maj=(t,A,q,dort)=>{const bat=dort?0:Math.sin(t*38);c.position.y=dort?2.15:2.9+.18*Math.sin(t*2.2);ai.forEach((o,i)=>{const s=i<2?-1:1;o.rotation.y=s*(dort?1.1:.25+.5*bat);o.rotation.z=(i%2?s*-.55:s*.12)});te.rotation.set(dort?.6:.08*Math.sin(t*1.7),.15*Math.sin(t*1.1),0);
       const dard=A==='dards'||A==='charge'?Math.sin(q*1.57):0,ap=A==='essaim'||A==='pluie'?q:0;ve.rotation.x=.25+.1*Math.sin(t*2.2)-(A==='dards'?1.5*dard:.0)+(A==='charge'?.9*dard:0);c.rotation.x=(A==='charge'?.75*dard:0)-.25*ap;br.forEach((o,i)=>{const s=i<2?-1:1;o.rotation.set(-.3-.25*Math.sin(t*2.6+i)-1.9*ap,0,s*(.1+.8*ap))})}}
+  else if(k==='boss'){const c=new T.Group(),S=Math.sin,PI=Math.PI,dou=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},L=(a,b,k)=>a+(b-a)*k;g.add(c);
+    const co=P(c,'corps',0,1.75,0),te=P(co,'tete',0,1.32,.72),ma=P(te,'machoire',0,-.36,.5),J=[-1,1].map(s=>P(c,'jambe',s*.6,1.24,0,peau,s)),B=[-1,1].map(s=>P(co,'bras',s*1.3,.98,.1,peau,s)),A=B.map(b=>P(b,'main',0,-.86,.02)),fa=P(A[1],'faux',0,-1.16,.12),qu=P(co,'queue',0,-.2,-.95);fa.rotation.set(.1,0,-.85);fa.scale.setScalar(1.12);g.scale.setScalar(1.2);
+    // les angles d'un bras : épaule (avant, écart), coude
+    const br=(i,x,z,y=0)=>{B[i].rotation.set(x,y,(i?1:-1)*z)},cd=(i,x)=>A[i].rotation.set(x,0,0);
+    maj=(t,Ac,q,dort,air,v,fin)=>{const r=S(t*2.1),p=t*9,m=v||0;c.position.y=Math.abs(S(p))*.14*m;c.rotation.set(0,0,S(p)*.06*m);co.scale.set(1+r*.012,1-r*.012,1+r*.02);co.rotation.set(.1+.16*m,S(p)*.1*m,0);te.rotation.set(-.08-.1*m+r*.03,S(t*.8)*.12*(1-m),S(t*1.2)*.04);ma.rotation.x=.08+.05*r;qu.rotation.set(-.3+.2*S(t*3),.45*S(t*2.3),0);
+      J.forEach((o,i)=>o.rotation.set(S(p+i*PI)*.75*m,0,0));[0,1].forEach(i=>{br(i,-.12+S(p+(1-i)*PI)*.5*m,.34+.04*r);cd(i,-.5-.25*m)});
+      if(dort){co.rotation.x=.42;te.rotation.x=.4;br(0,-.55,.2);br(1,-.55,.2);cd(0,-.7);cd(1,-.7);return}
+      if(Ac==='cone'){const a=dou(q/.55),z=dou((q-.82)/.18);co.rotation.y=-.75*a+1.5*z;co.rotation.x=.1+.2*z;br(1,-1.35*a-.1*z,.5+.95*a-1.0*z);cd(1,-.7*a+.3*z);br(0,-.4*a,.6*a);te.rotation.y=.55*a-1.0*z;ma.rotation.x=.45*a}
+      if(Ac==='cercle'||Ac==='seisme'){const a=dou(q/.6),z=dou((q-.84)/.16);co.rotation.x=.1-.42*a+.95*z;te.rotation.x=-.08-.35*a+.2*z;ma.rotation.x=.75*a;[0,1].forEach(i=>{br(i,-2.75*a+1.6*z,.34-.1*a);cd(i,-.55*a+.2*z)});c.position.y=.18*a-.18*z}
+      if(Ac==='charge'){const a=dou(q/.35);co.rotation.x=.1+.55*a;te.rotation.x=-.08+.32*a;te.rotation.y=0;J[1].rotation.x=.75*Math.max(0,S(t*15))*a;J[0].rotation.x=-.2*a;[0,1].forEach(i=>{br(i,.75*a,.5);cd(i,-.9)});ma.rotation.x=.1;c.position.x=0;qu.rotation.x=.7*a}
+      if(Ac==='cornes'){const a=dou(q/.4),z=dou((q-.85)/.15);co.rotation.x=.1-.3*a+.65*z;te.rotation.x=-.08-.5*a+.95*z;ma.rotation.x=1.0*a-.3*z;[0,1].forEach(i=>{br(i,-.35*a+.5*z,.34+1.0*a);cd(i,-.9)})}
+      if(Ac==='saut'){if(air>0){const u=S(air*PI),d=dou((air-.6)/.4);J.forEach((o,i)=>o.rotation.x=(i?-.9:-.6)*u);[0,1].forEach(i=>{br(i,-2.8*Math.min(1,u*2)+1.2*d,.34);cd(i,-.4)});co.rotation.x=.1-.3*u+.5*d;ma.rotation.x=.8*u}else{const a=dou(q/.2);c.position.y=-.24*a;co.rotation.x=.1+.35*a;[0,1].forEach(i=>br(i,.8*a,.4));J.forEach(o=>o.rotation.x=-.3*a)}}
+      // le coup vient de partir : on retombe en douceur
+      if(!Ac&&fin&&fin.t<.4){const z=1-dou(fin.t/.4),k=fin.k;if(k==='cone'){co.rotation.y+=.8*z;br(1,L(-.12,-1.3,z),L(.34,.5,z))}if(k==='cercle'||k==='seisme'||k==='saut'){co.rotation.x+=.55*z;[0,1].forEach(i=>br(i,L(-.12,-1.2,z),.34))}if(k==='cornes'){te.rotation.x+=.4*z;co.rotation.x+=.25*z}}}}
   else{const c=new T.Group();g.add(c);const co=P(c,'corps',0,0,0),ma=P(c,'machoire',0,.95,.35),cu=[-1,1].map(s=>P(c,'cuisse',s*1.12,.98,-.75,peau,s)),pa=[-1,1].map(s=>P(c,'patte',s*1.0,.98,.75,peau,s));g.scale.setScalar(1.18);
     maj=(t,A,q,dort,air)=>{const r=Math.sin(t*2.1)*.02,s=air>0?-.12:A==='saut'?.24*Math.min(1,q*4)*(q<.25?1:0):0;c.scale.set(1+r+s*.6,1-r-s,1+r+s*.5);const ou=A==='langue'?Math.min(1,q*1.6):A==='crachat'?Math.sin(Math.min(1,q*1.1)*3.1):A==='ponte'?.55+.3*Math.sin(t*22):dort?0:.06+.06*Math.sin(t*1.9);ma.rotation.x=.75*ou;co.rotation.x=-.2*ou-(air>0?.35*Math.cos(air*3.14):0);cu.forEach(o=>o.rotation.x=air>0?1.35*Math.sin(air*3.14):0);pa.forEach((o,i)=>o.rotation.x=air>0?-1.1*Math.sin(air*3.14):.05*Math.sin(t*1.9+i*3))}}
   return{sculpt:1,k,g,coup,maj}}

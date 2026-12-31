@@ -1,10 +1,9 @@
 Moisson d'os, d'apres Le Sablier Brise.
 Heros et squelettes : KayKit (Kay Lousberg, www.kaylousberg.com), CC0.
-Grondecorne : personnage et animations Mixamo (Adobe).
 Araignees : reprises du Sablier Brise.
 Sons et musique : composes pour le jeu a partir des echantillons CC0 de Sonic Pi (freesound.org, Arovane).
 Rendu : three.js 0.160.0 (MIT).
 Esprit de feu : modele 3D d apres un dessin fourni par Lewis.
 Esprits de givre, de foudre et de vent : modeles originaux du jeu, dans le meme style.
-Monstres des lavandes et du marais, Reine des frelons, Crapaud-roi : modeles originaux du jeu.
+Monstres des lavandes et du marais, Grondecorne, Reine des frelons, Crapaud-roi : modeles originaux du jeu.
 Heros Malo et Nox : KayKit Adventurers (Kay Lousberg), CC0. Brann : modele original du jeu, d apres une image fournie par Lewis, anime avec le squelette KayKit.

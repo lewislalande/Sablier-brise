@@ -182,10 +182,15 @@ export const PACTES={
   poudre:{n:'Os explosifs',ic:'comete',c:'#ffd34a',p:'Des ennemis explosent en mourant',m:'L’explosion te blesse aussi'},
   course:{n:'Course folle',ic:'bottes',c:'#7dffbe',p:'Tu frappes bien plus fort en courant',m:'Bien moins fort à l’arrêt',non:['ancre']},
   ancre:{n:'Statue',ic:'amulette',c:'#c9b8ff',p:'Immobile, tu frappes plus fort et tu ne crains presque rien',m:'Tu cours plus lentement',non:['course']},
-  lien:{n:'Frères d’armes',ic:'anneau',c:'#7fc4ff',p:'Près de ton ami, tu frappes bien plus fort',m:'Loin de lui, moins fort',duo:1},
+  lien:{n:'Frères d’armes',ic:'anneau',c:'#7fc4ff',p:'Près d’un ami, tu frappes bien plus fort',m:'Loin des autres, moins fort',duo:1},
 };
 export const PACTESMAX=4;
 // la chevauchée : une lumière sur la carte, dix secondes à dos d'esprit géant, pour toute l'équipe
 export const MONTURE={debut:115,repos:135,attend:30,t:10,v:13.5};
 // le Colosse : la jauge monte à chaque pouvoir lancé ; pleine, les esprits prêts fusionnent en géant
-export const COLOSSE={ulti:.095,duo:.058,t:13,v:8.5};
+export const COLOSSE={ulti:.095,duo:.116,t:13,v:8.5};
+
+// à plusieurs : solidité des monstres, taille de la horde, plafond des pouvoirs contre un boss, selon le nombre de joueurs
+export const FOULE={pv:[1,1,1.75,2.45,3.1],vise:[1,1,1.25,1.4,1.5],boss:[1,1,1.3,1.5,1.65]};
+// une couleur par place, la même sur tous les écrans
+export const COULJ=['#ffd257','#7fc4ff','#ff9af0','#b6f08a'];

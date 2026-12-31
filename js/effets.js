@@ -75,9 +75,9 @@ export class Effets{
   // étincelles : traits incandescents portés par un tourbillon
   gerbe(x,z,n,c,v=4,s=.16,o={}){n=Math.max(1,Math.round(n*.62));s*=1.35;if(this.E.length>520)n=Math.ceil(n/3);for(let i=0;i<n&&this.E.length<900;i++){const a=R()*TAU,q=v*(.35+R()*1.1);this.E.push({x,y:o.y??.7,z,vx:Math.cos(a)*q,vy:1.6+R()*v*.95,vz:Math.sin(a)*q,g:o.g??-7,t:0,d:(o.d||.42)*(.6+R()*.9),s:s*(.5+R()*.6),c:col(c)})}}
   fumee(x,z,n,c,s=1,v=2,al=.32){if(this.P.length>260)n=Math.ceil(n/4);for(let i=0;i<n;i++){const a=R()*TAU,q=v*(.3+R()*.8);this.part({x,z,y:.3+R()*.5,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:.5+R()*.9,g:0,c:col(c),s:s*(.8+R()*.8),d:.6+R()*.6,f:12,ad:0,al,cr:1.3,fr:2.4,gr:R()})}}
-  onde(x,z,r,d=.4,f=.02){if(this.S.length>=8)this.S.shift();this.S.push({x,z,r,d,f,t:0})}
+  onde(x,z,r,d=.4,f=.02){if(f<.014||this.S.length>=4)return;const n=this.S.filter(o=>!o.fixe).length;if(n>=2)return;this.S.push({x,z,r,d,f:f*(n?.35:.6),t:0})}
   dome(x,z,r,c,d=.45,a=1){const m=this.dom.find(m=>m.t>=1);if(!m)return;m.t=0;m.d=d;m.r=r;m.position.set(x,0,z);m.material.uniforms.c.value.copy(col(c));m.material.uniforms.a.value=a}
-  flash(x,z,c,i=60,d=.28){const l=this.lum.reduce((a,b)=>a.t/a.d>b.t/b.d?a:b);l.t=0;l.d=d;l.i=i;l.color.copy(col(c));l.position.set(x,2.4,z)}
+  flash(x,z,c,i=60,d=.28){const T0=this.fT||0;this.fT=Math.min(6,T0+1);i/=1+T0*.35;const l=this.lum.reduce((a,b)=>a.t/a.d>b.t/b.d?a:b);l.t=0;l.d=d;l.i=i;l.color.copy(col(c));l.position.set(x,2.4,z)}
   gravats(x,z,n,v=5){for(let i=0;i<n&&this.G.length<108;i++){const a=R()*TAU,q=v*(.4+R()*.8);this.G.push({x,y:.2,z,vx:Math.cos(a)*q,vy:3+R()*v*.9,vz:Math.sin(a)*q,s:.1+R()*.2,t:0,d:.9+R()*.7,r:R()*6,w:6+R()*12})}}
   // anticipation : la matière est aspirée en spirale avant l'impact
   aspire(x,z,r,n,c,d=.4){for(let i=0;i<n&&this.A.length<260;i++)this.A.push({x,z,r:r*(.7+R()*.5),a:R()*TAU,c:col(c),t:-R()*d*.3,d,s:.05+R()*.07,h:R()})}
@@ -110,7 +110,7 @@ export class Effets{
     L=this.C;for(let i=L.length-1;i>=0;i--){const c=L[i];c.t+=dt;if(c.t>=c.d){this.gerbe(c.x,c.z,2,'#bfeaff',2.5,.14,{y:c.h*.5});L.splice(i,1);continue}if(c.t<0)continue;const k=Math.min(1,c.t/.09),e=1+.18*Math.max(0,1-Math.abs(c.t-.12)*12);this.cristal(c.x,c.z,c.h,c.a,c.p,k*e)}
     this.ice.count=this.nc;this.ice.instanceMatrix.needsUpdate=true;this.nc=0;
     for(const m of this.dom){if(m.t>=1){m.visible=false;continue}m.t+=dt/m.d;const k=Math.min(1,m.t),e=1-Math.pow(1-k,3);m.visible=k<1;m.scale.setScalar(Math.max(.01,m.r*e));m.scale.y*=.62;m.material.uniforms.t.value=k}
-    for(const l of this.lum){l.t+=dt;l.intensity=l.t<l.d?l.i*.75*Math.pow(1-l.t/l.d,2)*(.4+.6*J):0}
+    this.fT=Math.max(0,(this.fT||0)-dt*2);for(const l of this.lum){l.t+=dt;l.intensity=l.t<l.d?l.i*.75*Math.pow(1-l.t/l.d,2)*(.4+.6*J):0}
     L=this.S;for(let i=L.length-1;i>=0;i--){L[i].t+=dt;if(L[i].t>=L[i].d)L.splice(i,1)}
     if(this.passe){const u=this.passe.uniforms;while(L.length>8)L.shift();this.passe.enabled=L.length>0;u.n.value=L.length;L.forEach((o,i)=>{if(o.suit){o.x=o.suit.x;o.z=o.suit.z}const k=o.t/o.d,e=1-(1-k)*(1-k);u.W.value[i].set(o.x,o.z,o.fixe?o.r:o.r*e,o.f*(o.fixe?1:(1-k)))});if(L.length){cam.updateMatrixWorld();u.oeil.value.copy(cam.position);u.iVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)}}
     this.F.maj(dt,time,J);S.fin(time);A.fin(time);this.dan.fin(time);F.fin()}

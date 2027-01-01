@@ -36,8 +36,12 @@ for k in(-1,1):
     # oreille tombante
     b.ajoute(b.meche([(k*.72,.42,-.08,.16),(k*1.08,.3,-.02,.2),(k*1.4,.08,.05,.03)],1.7),F,170,F2);b.ajoute(b.meche([(k*.86,.36,.05,.07),(k*1.08,.27,.1,.11),(k*1.28,.13,.12,.02)],2),'#ff9c9c',90,'#d8606e',.2)
     # corne : départ large, balayée vers le haut, rainures et bague d'or
-    P=[(k*.55,.92,-.05,.27),(k*1.05,1.02,-.05,.275),(k*1.55,1.12,.08,.22),(k*1.84,1.42,.28,.14),(k*1.82,1.84,.45,.012)];h=b.meche(P);b.ajoute(h,IV,520,IV2)
-    for q in(1.36,1.56):b.ajoute(co(h-.022,np.abs(k*b.X-q+.3*(b.Y-1.1))-.028,.01),IV2,110,None,.3)
+    P=[(k*.55,.92,-.05,.27),(k*1.05,1.02,-.05,.275),(k*1.55,1.12,.08,.22),(k*1.84,1.42,.28,.14),(k*1.82,1.84,.45,.012)];h=b.meche(P);
+    # la corne de droite (k=1) part en morceau séparé : elle casse à mi-combat
+    c=b if k<0 else Bloc((-2.2,-1.0,-1.1),(2.2,2.0,1.6),.042)
+    if k>0:b.ajoute(co(h,b.X-1.18-.07*np.sin(b.Y*26)-.05*np.sin(b.Z*31),.005),IV,190,IV2);h2=co(h,1.1-b.X,.005);c2=c
+    c.ajoute(h if k<0 else h2,IV,520 if k<0 else 380,IV2)
+    for q in(1.36,1.56):c.ajoute(co(h-.022,np.abs(k*b.X-q+.3*(b.Y-1.1))-.028,.01),IV2,110,None,.3)
     b.ajoute(co(h-.05,np.abs(k*b.X-1.0)-.095,.02),OR,190,OR2)
     # joue : touffe
     for y,l in((-.05,.3),(-.25,.24)):b.ajoute(b.meche([(k*.66,y,.1,.17),(k*.88,y-.14,.12,.12),(k*(.92+l*.4),y-.34,.14,.01)]),F,80,F2,.4)
@@ -50,7 +54,7 @@ for i,a in enumerate(np.linspace(-1.5,1.5,7)):
     b.ajoute(epi(b,.66*np.sin(a),.78-.1*abs(a),-.4,1.0*np.sin(a),.62,-.75,.82,.15),OR,100,OR2,.35)
 b.ajoute(b.meche([(-.5,.98,.3,.075),(-.25,1.09,.45,.08),(0,1.12,.5,.085),(.25,1.09,.45,.08),(.5,.98,.3,.075)]),'#ff7a5a',150,'#c03a3a',.3)
 b.ajoute(b.ell((0,1.13,.56),(.13,.13,.08)),'#ffe27a',70,OR2,.2)
-O['tete']=b.fini()
+O['tete']=b.fini();O['corne']=c2.fini()
 # --- mâchoire, avec deux crocs de sanglier
 b=Bloc((-.7,-.5,-.35),(.7,.4,.85),.032);b.ajoute(U([b.ell((0,-.05,.25),(.5,.2,.45)),b.ell((0,-.12,.45),(.32,.17,.26))],.08),CR,360,CR2);b.ajoute(b.ell((0,.09,.28),(.38,.07,.34)),'#8a2442',100,None,0)
 for k in(-1,1):b.ajoute(b.meche([(k*.38,.0,.48,.085),(k*.45,.18,.56,.065),(k*.44,.36,.6,.008)]),IV,70,IV2,.2)

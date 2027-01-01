@@ -11,7 +11,7 @@ const C1=new T.Color(),H={};
 // à quel élément une couleur fait penser
 export function genre(c){const C=c.isColor?c:C1.set(c);C.getHSL(H,T.SRGBColorSpace);const h=H.h*360;return H.s<.35?'':h>12&&h<56?'feu':h>182&&h<224?'givre':h>252&&h<292?'foudre':h>135&&h<176?'vent':''}
 export class Formes{
-  constructor(sc,G){this.L=[];this.pal=Array.from({length:NP*3},()=>new T.Color('#fff'));this.ids={};this.np=0;this.u={time:{value:0},pal:{value:this.pal}};for(const k in TONS)this.ton(k);this.m={};
+  constructor(sc,G){this.L=[];this.ech=1;this.foule=1;this.hx=this.hz=1e6;this.pal=Array.from({length:NP*3},()=>new T.Color('#fff'));this.ids={};this.np=0;this.u={time:{value:0},pal:{value:this.pal}};for(const k in TONS)this.ton(k);this.m={};
     const cr=new T.LatheGeometry([[0,-.04],[.34,0],[.5,.3],[.2,.78],[0,1]].map(p=>new T.Vector2(...p)),6).toNonIndexed(),lz=new T.Shape();[[-.16,0],[.05,.36],[-.14,.36],[.1,.72],[-.03,.7],[.1,1],[.2,.56],[.06,.58],[.25,.2],[.09,.22],[.17,0]].forEach(p=>lz.lineTo(...p));const ez=new T.ExtrudeGeometry(lz,{depth:.12,bevelEnabled:true,bevelSize:.02,bevelThickness:.03,bevelSegments:1});ez.translate(-.02,0,-.06);
     const go=new T.OctahedronGeometry(.5,0);go.scale(.6,1,.6);
     for(const[k,g,n,f]of[['flamme',G.flamme,900,0],['boule',G.boule,170,0],['volute',G.volute,320,1],['lame',G.lame,230,2],['bouffee',G.bouffee,150,3],['cristal',cr,900,4],['eclat',ez,260,5]]){g.computeVertexNormals();const n0=g.attributes.position.count;if(!g.attributes.color)g.setAttribute('color',new T.BufferAttribute(new Float32Array(n0*3).fill(1),3));
@@ -30,14 +30,14 @@ q+=c*.22*pow(1.-clamp(e,0.,1.),3.);gl_FragColor=vec4(q*(f<1.5?1.12:.94),1.);}`})
   // numéro de palette d'une couleur : celle de l'élément si elle y ressemble, sinon trois tons tirés d'elle
   ton(c){const k=TONS[c]?c:typeof c==='string'?c:'#'+c.getHexString();if(k in this.ids)return this.ids[k];const g=TONS[k]?k:genre(k);if(g&&g!==k)return this.ids[k]=this.ton(g);if(this.np>=NP)return 0;const i=this.np++,t=TONS[k];if(t)t.forEach((h,j)=>this.pal[i*3+j].set(h));else{const C=new T.Color(k);C.getHSL(H);this.pal[i*3].setHSL(H.h,Math.min(1,H.s*1.1),H.l*.38);this.pal[i*3+1].setHSL(H.h,H.s,H.l*.82);this.pal[i*3+2].copy(C).lerp(C1.set('#fff'),.6)}return this.ids[k]=i}
   // une pièce, pour cette image seulement. (dx,dy,dz) : où pointe sa flamme · s largeur, l longueur
-  met(k,x,y,z,dx,dy,dz,s,l,p,ph=0,ro=0,ep=1){const m=this.m[k],i=m.n;if(i>=m.max||s<.01)return;m.n++;const d=Math.hypot(dx,dy,dz)||1;dx/=d;dy/=d;dz/=d;
+  met(k,x,y,z,dx,dy,dz,s,l,p,ph=0,ro=0,ep=1){const m=this.m[k],i=m.n;if(i>=m.max||s<.01)return;m.n++;{const a=x-this.hx,b=z-this.hz,q=a*a+b*b,v=(q<9&&b>-1.2?.5+.5*Math.sqrt(q)/3:1)*this.ech*this.foule;s*=v;l*=v}const d=Math.hypot(dx,dy,dz)||1;dx/=d;dy/=d;dz/=d;
     // quaternion qui mène +y vers la direction, après un tour ro sur soi
     let w=1+dy,qx=dz,qz=-dx;if(w<1e-4){w=0;qx=1;qz=0}const h=Math.hypot(w,qx,qz);w/=h;qx/=h;qz/=h;const cr=Math.cos(ro/2),sr=Math.sin(ro/2),X=qx*cr-qz*sr,Y=w*sr,Z=qz*cr+qx*sr,W=w*cr,e=m.instanceMatrix.array,o=i*16,sx=s,sy=l,sz=s*ep;
     e[o]=(1-2*(Y*Y+Z*Z))*sx;e[o+1]=2*(X*Y+W*Z)*sx;e[o+2]=2*(X*Z-W*Y)*sx;e[o+3]=0;e[o+4]=2*(X*Y-W*Z)*sy;e[o+5]=(1-2*(X*X+Z*Z))*sy;e[o+6]=2*(Y*Z+W*X)*sy;e[o+7]=0;e[o+8]=2*(X*Z+W*Y)*sz;e[o+9]=2*(Y*Z-W*X)*sz;e[o+10]=(1-2*(X*X+Y*Y))*sz;e[o+11]=0;e[o+12]=x;e[o+13]=y;e[o+14]=z;e[o+15]=1;m.q.array[i*2]=p;m.q.array[i*2+1]=ph}
   // couchée au sol, à plat (lames de vent)
   plat(k,x,y,z,dx,dz,s,l,p,ph=0,ep=1){this.met(k,x,y,z,dx,0,dz,s,l,p,ph,Math.atan2(dx,dz),ep)}
   // une pièce qui vit : elle jaillit, tient, se rétracte
-  pose(o){if(this.L.length<620)this.L.push(Object.assign({y:0,vx:0,vy:0,vz:0,g:0,dx:0,dy:1,dz:0,s:1,l:1,t:0,d:.4,ro:0,vr:0,ph:R()*6,ep:1,tenu:.45},o))}
+  pose(o){if(this.ech<1&&R()<.3)return;if(this.L.length<480){const q=Object.assign({y:0,vx:0,vy:0,vz:0,g:0,dx:0,dy:1,dz:0,s:1,l:1,t:0,d:.4,ro:0,vr:0,ph:R()*6,ep:1,tenu:.45},o);q.s*=this.ech;q.l*=this.ech;this.L.push(q)}}
   couronne(k,x,z,n,r,h,s,l,p,d,o={}){const a0=o.a??R()*TAU;for(let i=0;i<n;i++){const a=a0+(i+.25*(R()-.5))/n*TAU,c=Math.cos(a),v=Math.sin(a),q=.86+.28*R();this.pose({k,x:x+c*r,z:z+v*r,y:o.y||0,dx:c*(o.pen??.8),dy:1,dz:v*(o.pen??.8),s:s*q,l:l*q*(i%2?1:1.16),p,d:d*(.85+.3*R()),t:-(o.ret||0)*R(),vx:c*h,vz:v*h,vy:o.vy||0,g:o.g||0,ro:o.ro!==undefined?o.ro-a:R()*TAU,vr:o.vr||0,ep:o.ep||1,tenu:o.tenu??.45})}}
   // l'éclat de chaque élément. q : 0..1, richesse
   eclate(x,z,r,c,q=1,force){const g=force||genre(c)||'feu',p=this.ton(force||c),tas=this.L.length>300?.5:this.L.length>170?.72:1,n=k=>Math.max(3,Math.round(k*tas*(.55+.45*q)));
@@ -50,5 +50,5 @@ q+=c*.22*pow(1.-clamp(e,0.,1.),3.);gl_FragColor=vec4(q*(f<1.5?1.12:.94),1.);}`})
   vide(){this.L.length=0}
   maj(dt,time,J=1){this.u.time.value=time;const L=this.L,e=.8+.2*J;for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;if(o.t>=o.d){L[i]=L[L.length-1];L.pop();continue}if(o.t<0)continue;o.vy+=o.g*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.ro+=o.vr*dt;if(o.suit){o.dx=-o.vx;o.dy=-o.vy;o.dz=-o.vz;if(o.y<.05){o.y=.05;o.vy*=-.3}}
       if(o.plat)o.ro=Math.atan2(o.dx,o.dz);const k=o.t/o.d,u=Math.min(1,o.t/.085),sort=k>o.tenu?1-Math.pow((k-o.tenu)/(1-o.tenu),1.7):1,z=u*(1+.22*Math.sin(Math.min(1,o.t/.2)*Math.PI))*e;this.met(o.k,o.x,o.y,o.z,o.dx,o.dy,o.dz,o.s*sort*z,o.l*sort*z,o.p,o.ph,o.ro,o.ep)}
-    for(const k in this.m){const m=this.m[k];m.count=m.n;m.visible=m.n>0;if(m.n){m.instanceMatrix.needsUpdate=true;m.q.needsUpdate=true}m.n=0}}
+    let N=0;for(const k in this.m)N+=this.m[k].n;this.foule+=(Math.max(.62,Math.min(1,1.14-N/1900))-this.foule)*Math.min(1,dt*3);for(const k in this.m){const m=this.m[k];m.count=m.n;m.visible=m.n>0;if(m.n){m.instanceMatrix.needsUpdate=true;m.q.needsUpdate=true}m.n=0}}
 }

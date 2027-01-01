@@ -25,7 +25,7 @@ export const FUSIONS={
   'vent+vent':{n:'Trombe',c:'#7dffbe',ic:'entrave',vis:'point',r:7,d:'Tout est aspiré, puis projeté au loin'},
 };
 // couleurs et noms par identifiant de dégâts
-export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},combo:{n:'Combos',c:'#ffe9a0',ic:'prisme'},heros:{n:'Sort de héros',c:'#ffe2a8',ic:'courroux'},monture:{n:'Chevauchée',c:'#ffd87a',ic:'bond'},colosse:{n:'Le Colosse',c:'#ffd87a',ic:'force'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
+export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},combo:{n:'Combos',c:'#ffe9a0',ic:'prisme'},heros:{n:'Sort de héros',c:'#ffe2a8',ic:'courroux'},monture:{n:'Chevauchée',c:'#ffd87a',ic:'bond'},colosse:{n:'Le Colosse',c:'#ffd87a',ic:'force'},machine:{n:'Machines',c:'#f2d8a0',ic:'forge'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
 
 // bulles à attraper avec les elfes
 export const BULLES={
@@ -124,6 +124,11 @@ export const ENNEMIS={
   follet:{n:'Feu follet',pv:24,v:2.7,atk:10,xp:2,r:.48,h:1.55,el:.7,tir:9.5,pas:1.7,vol:.25,zig:.5},
   vasegeant:{n:'Colosse de vase',mesh:'vase',pv:620,v:2.8,atk:24,xp:25,r:1.4,h:3.8,elite:1,el:.8,al:2.8,pas:3.2},
   lutin:{n:'Chapardeur',pv:48,v:6.9,atk:1,xp:6,r:.5,h:1.3,el:.5,al:1,pas:1.7},
+  nid:{n:'Ruche',pv:230,v:0,atk:10,xp:8,r:1.25,h:2.7,fixe:1},
+  // mini-boss : un nom, une attaque à lui
+  courge:{n:'Maître Courge',pv:1150,v:2.5,atk:22,xp:60,r:1.35,h:3.9,elite:1,mini:1,pas:3},
+  tortue:{n:'Vieille Carapace',pv:1350,v:2,atk:24,xp:60,r:1.7,h:2.7,elite:1,mini:1,pas:3},
+  corbac:{n:'Corbac le Sinistre',pv:1050,v:3.4,atk:22,xp:60,r:1.3,h:3.6,elite:1,mini:1,pas:3},
   reine:{n:'La Reine des frelons',pv:2350,v:3.8,atk:23,xp:120,r:1.5,h:4.6,boss:1,pas:4},
   crapaud:{n:'Le Crapaud-roi',pv:2850,v:2.5,atk:25,xp:120,r:1.9,h:4.2,boss:1,pas:4},
   boss:{n:'Grondecorne',pv:2600,v:3.5,atk:24,xp:120,r:1.7,h:4.6,boss:1,pas:4},
@@ -153,8 +158,8 @@ export const FAILLES=[[40,40,1,1],[150,36,2,1],[300,34,3,2],[430,27,4,2],[540,22
 export const xpPour=n=>49*n-22;
 
 // ce que chaque monstre craint, et ce à quoi il résiste
-export const CRAINT={araignee:'givre',rodeur:'feu',guerrier:'foudre',mage:'vent',veuve:'feu',corbeau:'vent',epouvantail:'feu',bourdon:'vent',fleur:'feu',scarabe:'foudre',papillon:'givre',scarabor:'foudre',grenouille:'foudre',bolet:'feu',vase:'givre',gout:'givre',follet:'vent',vasegeant:'givre',reine:'givre',crapaud:'foudre',boss:'foudre'};
-export const RESISTE={araignee:'vent',rodeur:'givre',guerrier:'feu',mage:'foudre',veuve:'vent',corbeau:'givre',epouvantail:'foudre',bourdon:'foudre',fleur:'vent',scarabe:'feu',papillon:'vent',scarabor:'feu',grenouille:'givre',bolet:'foudre',vase:'feu',gout:'feu',follet:'feu',vasegeant:'foudre',reine:'vent',crapaud:'givre',boss:'feu'};
+export const CRAINT={nid:'feu',courge:'feu',tortue:'givre',corbac:'vent',araignee:'givre',rodeur:'feu',guerrier:'foudre',mage:'vent',veuve:'feu',corbeau:'vent',epouvantail:'feu',bourdon:'vent',fleur:'feu',scarabe:'foudre',papillon:'givre',scarabor:'foudre',grenouille:'foudre',bolet:'feu',vase:'givre',gout:'givre',follet:'vent',vasegeant:'givre',reine:'givre',crapaud:'foudre',boss:'foudre'};
+export const RESISTE={nid:'vent',courge:'foudre',tortue:'feu',corbac:'givre',araignee:'vent',rodeur:'givre',guerrier:'feu',mage:'foudre',veuve:'vent',corbeau:'givre',epouvantail:'foudre',bourdon:'foudre',fleur:'vent',scarabe:'feu',papillon:'vent',scarabor:'feu',grenouille:'givre',bolet:'foudre',vase:'feu',gout:'feu',follet:'feu',vasegeant:'foudre',reine:'vent',crapaud:'givre',boss:'feu'};
 export const FORCE={craint:1.6,resiste:.6,bossC:1.35,bossR:.75};
 // le rôle de chaque élément, actif tant que l'esprit combat ; plus fort avec deux esprits du même élément
 export const ROLES={
@@ -197,3 +202,11 @@ export const COULJ=['#ffd257','#7fc4ff','#ff9af0','#b6f08a'];
 
 // pendant l'événement : quoi faire, en trois mots, et sa couleur
 export const BUTS={voleur:['Rattrape-le','#ffd34a'],maudit:['Va l’ouvrir','#d58bff'],gardiens:['Abats les monstres marqués','#d58bff'],cercle:['Reste dedans','#ffe08a'],ruee:['Écarte-toi','#ff5a6e'],bulles:['Attrape les bulles','#ff9af0'],eclipse:['Expérience doublée','#9fb0ff']};
+
+// mini-boss : premier passage, écart, nombre par partie
+export const MINIS={L:['courge','tortue','corbac'],debut:205,jeu:55,repos:165,max:2,
+  d:{courge:'Ses citrouilles explosent en file',tortue:'Esquive sa toupie, puis frappe',corbac:'Il plonge trois fois sur son ombre'}};
+// une machine par carte : elle se lance en restant dans son cercle
+export const MACHINES=[{k:'moulin',n:'Moulin',c:'#ffd87a',t:7.5,d:'Ses ailes fauchent tout autour'},{k:'ruche',n:'Ruche',c:'#ffc23a',t:9,d:'L’essaim se bat pour toi'},{k:'vanne',n:'Vanne',c:'#6fd0ff',t:9,d:'L’eau emporte la horde'}],MACREP=48,MACR=3.7;
+// ce qui change quand un boss passe sous la moitié de sa vie
+export const PHASE2={boss:['Grondecorne perd une corne','Il charge trois fois de suite'],reine:['La Reine appelle sa ruche','Détruis les ruches qui la protègent'],crapaud:['Le Crapaud-roi a faim','Évite sa langue, il avale']};

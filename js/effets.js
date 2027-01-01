@@ -13,7 +13,7 @@ const BR=`float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);retur
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.55+vn(p*2.1+3.7)*.3+vn(p*4.3+9.1)*.15;}`;
 // k = (forme, progression 0..1, additif 0..1)
-const FS=`varying vec2 u;varying vec4 c;varying vec3 k;uniform float time;
+const FS=`varying vec2 u;varying vec4 c;varying vec3 k;uniform float time,vo;
 ${BR}
 float A(float d){float w=fwidth(d)+1e-4;return smoothstep(-w,w,d);}
 float n1(float x){return vn(vec2(x,1.7));}
@@ -36,11 +36,11 @@ else if(f==15){vec2 q=u*3.4+7.,i=floor(q),bc=vec2(0.);float f1=9.,f2=9.,id=0.;fo
 else if(f==22){float n=h(vec2(floor(k.z*97.),3.)),q=abs(fract(g*(6.+floor(n*3.))/3.14159)-.5)*2.,b=.52+.40*q*(.7+.3*vn(vec2(g*2.+n*9.,1.)));float vi=1.-smoothstep(.72,1.,t);a=A(b*vi*(.75+.25*smoothstep(0.,.12,t))-r);float l=A(b*vi*.62-r);gl_FragColor=vec4(c.rgb*(1.-.35*l),1.)*a*c.a;if(a<.01)discard;return;}
 else if(f==16){vec2 q=u*3.1+(vec2(fb(u*3.7),fb(u*3.7+11.))-.5)*2.6+(vec2(vn(u*13.),vn(u*13.+5.))-.5)*.5,i=floor(q);float f1=9.,f2=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 e=vec2(float(x),float(y));vec2 o=vec2(h(i+e),h(i+e+31.7));float d=length(e+o-fract(q));if(d<f1){f2=f1;f1=d;}else f2=min(f2,d);}
   float li=f2-f1,ep=.10*(1.15-r),m=smoothstep(1.,.45,r+.5*(fb(u*2.6+4.)-.5))*smoothstep(.30,.52,fb(u*4.4+2.)+.35*(1.-r));float ch=(1.-t)*(1.-t);a=(smoothstep(ep,ep*.2,li)*1.2+smoothstep(.26,0.,li)*.22)*m*ch*smoothstep(0.,.05,t);w=smoothstep(ep*.5,0.,li)*ch*.7;}
-a=clamp(a,0.,1.4)*c.a;if(a<.004)discard;gl_FragColor=vec4(mix(c.rgb,vec3(1.3),clamp(w,0.,1.)*.45)*a,min(1.,a)*(1.-ad));}`;
+a=clamp(a,0.,1.4)*c.a;if(a<.004)discard;gl_FragColor=vec4(mix(c.rgb,vec3(1.3),clamp(w,0.,1.)*.45)*a,min(1.,a)*(1.-ad))*vo;}`;
 const PRE={transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor};
 function lotGeo(max,L,face){const g=new T.InstancedBufferGeometry(),a={};g.setAttribute('position',new T.BufferAttribute(new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),3));g.setIndex(face?[0,1,2,0,2,3]:[0,2,1,0,3,2]);for(const[n,s]of L){const b=new T.InstancedBufferAttribute(new Float32Array(max*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);a[n]=b}return[g,a]}
-class Lot{constructor(max,face,tex){[this.g,this.a]=lotGeo(max,[['aP',3],['aS',2],['aR',1],['aC',4],['aK',3]],face);this.max=max;this.n=0;this.u={face:{value:face?1:0},time:{value:0}};this.m=new T.Mesh(this.g,new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:this.u,...PRE}));this.m.frustumCulled=false}
-  add(x,y,z,sx,sy,rot,c,al,f,t=0,ad=1){if(f===21){if(al>.05)this.F.met('flamme',x,y-sy*.8,z,-Math.sin(rot),Math.cos(rot),.12,sx*1.35*Math.min(1,al*1.4),sy*1.65*Math.min(1,al*1.4),this.F.ton(c),t*5+x);return}const i=this.n;if(i>=this.max)return;this.n++;const A=this.a;A.aP.array.set([x,y,z],i*3);A.aS.array.set([sx,sy],i*2);A.aR.array[i]=rot;A.aC.array.set([c.r,c.g,c.b,al],i*4);A.aK.array.set([f,t,ad],i*3)}
+class Lot{constructor(max,face,tex){[this.g,this.a]=lotGeo(max,[['aP',3],['aS',2],['aR',1],['aC',4],['aK',3]],face);this.max=max;this.n=0;this.att=1;this.u={face:{value:face?1:0},time:{value:0},vo:{value:1}};this.m=new T.Mesh(this.g,new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:this.u,...PRE}));this.m.frustumCulled=false}
+  add(x,y,z,sx,sy,rot,c,al,f,t=0,ad=1){al*=this.att;if(f===21){if(al>.05)this.F.met('flamme',x,y-sy*.8,z,-Math.sin(rot),Math.cos(rot),.12,sx*1.35*Math.min(1,al*1.4),sy*1.65*Math.min(1,al*1.4),this.F.ton(c),t*5+x);return}const i=this.n;if(i>=this.max)return;this.n++;const A=this.a;A.aP.array.set([x,y,z],i*3);A.aS.array.set([sx,sy],i*2);A.aR.array[i]=rot;A.aC.array.set([c.r,c.g,c.b,al],i*4);A.aK.array.set([f,t,ad],i*3)}
   fin(time){this.g.instanceCount=this.n;for(const k in this.a){this.a[k].needsUpdate=true}this.u.time.value=time;this.n=0}}
 // segments lumineux face caméra : éclairs et étincelles étirées par leur vitesse
 class Fils{constructor(max){[this.g,this.a]=lotGeo(max,[['aA',3],['aB',3],['aC',4],['aK',3]],1);this.max=max;this.n=0;this.m=new T.Mesh(this.g,new T.ShaderMaterial({...PRE,vertexShader:`attribute vec3 aA,aB;attribute vec4 aC;attribute vec3 aK;varying vec2 u;varying vec4 c;varying float ef;void main(){u=position.xy*2.;c=aC;ef=aK.y;vec4 a=viewMatrix*vec4(aA,1.),b=viewMatrix*vec4(aB,1.);vec2 d=b.xy-a.xy;float l=max(length(d),1e-4);d/=l;vec4 p=mix(a,b,position.x+.5);p.xy+=d*position.x*mix(aK.x,aK.z,position.x+.5)*.9+vec2(-d.y,d.x)*position.y*2.*aK.x;gl_Position=projectionMatrix*p;}`,
@@ -60,7 +60,9 @@ const CC={};export const col=h=>CC[h]||(CC[h]=new T.Color(h));
 const O=new T.Object3D(),CO=new T.Color(),V3=new T.Vector3();
 export class Effets{
   constructor(sc,pieces){const tex=null;this.F=new Formes(sc,pieces);
-    this.sol=new Lot(1800,0,tex);this.air=new Lot(2600,1,tex);this.dan=new Lot(700,0,tex);this.fil=new Fils(3600);this.sol.F=this.air.F=this.dan.F=this.F;this.sol.m.renderOrder=2;this.air.m.renderOrder=4;this.fil.m.renderOrder=5;this.dan.m.renderOrder=6;sc.add(this.sol.m,this.air.m,this.fil.m,this.dan.m);
+    this.sol=new Lot(1800,0,tex);this.air=new Lot(2600,1,tex);this.dan=new Lot(700,0,tex);this.fil=new Fils(3600);this.sol.F=this.air.F=this.dan.F=this.F;this.sol.m.renderOrder=2;this.air.m.renderOrder=4;this.fil.m.renderOrder=5;this.dan.m.renderOrder=6;
+    // le danger reste visible à travers les sorts et la horde
+    {const m=this.dan.m.material.clone();m.uniforms={...this.dan.u,vo:{value:.6}};m.depthFunc=T.GreaterDepth;const o=new T.Mesh(this.dan.g,m);o.frustumCulled=false;o.renderOrder=6;sc.add(o)}sc.add(this.sol.m,this.air.m,this.fil.m,this.dan.m);
     this.L=[];this.P=[];this.E=[];this.X=[];this.B=[];this.S=[];this.A=[];this.G=[];this.C=[];this.D=[];this.j=.7;this.secousse=()=>{};this.passe=null;this.px=this.pz=0; // j : intensité des effets du joueur, réglable
     // cristaux de glace : facettes, liseré et reflets
     const cg=new T.ConeGeometry(.5,1,5,1);cg.translate(0,.5,0);this.ice=new T.InstancedMesh(cg,new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:`varying vec3 v,w;varying float y;void main(){y=position.y;vec4 q=modelMatrix*instanceMatrix*vec4(position,1.);w=q.xyz;q=viewMatrix*q;v=q.xyz;gl_Position=projectionMatrix*q;}`,
@@ -69,11 +71,13 @@ export class Effets{
     for(const m of[this.ice,this.pie]){m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);sc.add(m)}this.ice.renderOrder=1;this.nc=0;
     const dg=new T.SphereGeometry(1,28,12,0,TAU,0,Math.PI/2);this.dom=Array.from({length:6},()=>{const m=new T.Mesh(dg,new T.ShaderMaterial({uniforms:{c:{value:new T.Color()},t:{value:1},a:{value:1}},vertexShader:`varying vec3 n,v,p;void main(){p=position;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);v=q.xyz;gl_Position=projectionMatrix*q;}`,fragmentShader:`varying vec3 n,v,p;uniform vec3 c;uniform float t,a;${BR}void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.4);float b=fb(p.xz*3.+p.y*2.+t*2.);float q=(f*.8+.03)*(.35+1.2*b)*(1.-t)*(1.-t)*a+exp(-p.y*9.)*.4*(1.-t)*a*b;gl_FragColor=vec4(c*q*1.5,0.);}`,...PRE}));m.visible=false;m.renderOrder=3;m.t=9;sc.add(m);return m});
     this.lum=[0,1,2].map(()=>{const l=new T.PointLight('#fff',0,17,1.4);l.t=9;l.d=1;sc.add(l);return l})}
+  // part d'un effet à l'écran : 1 pour les miens, moins pour ceux des autres
+  doux(k){this.sol.att=this.air.att=this.att=k;this.F.ech=k<1?.72:1}
   vide(){for(const k of'LPEXBSAG')this[k].length=0;this.F.vide();this.dom.forEach(d=>{d.t=9;d.visible=false})}
-  pose(o){if(this.L.length<500)this.L.push(Object.assign({y:.06,t:0,d:.4,s0:1,s1:1,rot:0,al:1,f:0,ad:1,w:1},o))}
+  pose(o){if(this.L.length<500){const q=Object.assign({y:.06,t:0,d:.4,s0:1,s1:1,rot:0,al:1,f:0,ad:1,w:1},o);if(!q.en)q.al*=this.att||1;this.L.push(q)}}
   part(o){if(this.P.length<900)this.P.push(Object.assign({y:.8,vx:0,vy:0,vz:0,g:-9,t:0,d:.5,s:.15,f:11,ad:1,al:1,fr:1.5,cr:0},o))}
   // étincelles : traits incandescents portés par un tourbillon
-  gerbe(x,z,n,c,v=4,s=.16,o={}){n=Math.max(1,Math.round(n*.62));s*=1.35;if(this.E.length>520)n=Math.ceil(n/3);for(let i=0;i<n&&this.E.length<900;i++){const a=R()*TAU,q=v*(.35+R()*1.1);this.E.push({x,y:o.y??.7,z,vx:Math.cos(a)*q,vy:1.6+R()*v*.95,vz:Math.sin(a)*q,g:o.g??-7,t:0,d:(o.d||.42)*(.6+R()*.9),s:s*(.5+R()*.6),c:col(c)})}}
+  gerbe(x,z,n,c,v=4,s=.16,o={}){n=Math.max(1,Math.round(n*.5*(this.att||1)));s*=1.35;if(this.E.length>520)n=Math.ceil(n/3);for(let i=0;i<n&&this.E.length<900;i++){const a=R()*TAU,q=v*(.35+R()*1.1);this.E.push({x,y:o.y??.7,z,vx:Math.cos(a)*q,vy:1.6+R()*v*.95,vz:Math.sin(a)*q,g:o.g??-7,t:0,d:(o.d||.42)*(.6+R()*.9),s:s*(.5+R()*.6),c:col(c)})}}
   fumee(x,z,n,c,s=1,v=2,al=.32){if(this.P.length>260)n=Math.ceil(n/4);for(let i=0;i<n;i++){const a=R()*TAU,q=v*(.3+R()*.8);this.part({x,z,y:.3+R()*.5,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:.5+R()*.9,g:0,c:col(c),s:s*(.8+R()*.8),d:.6+R()*.6,f:12,ad:0,al,cr:1.3,fr:2.4,gr:R()})}}
   onde(x,z,r,d=.4,f=.02){if(f<.014||this.S.length>=4)return;const n=this.S.filter(o=>!o.fixe).length;if(n>=2)return;this.S.push({x,z,r,d,f:f*(n?.35:.6),t:0})}
   dome(x,z,r,c,d=.45,a=1){const m=this.dom.find(m=>m.t>=1);if(!m)return;m.t=0;m.d=d;m.r=r;m.position.set(x,0,z);m.material.uniforms.c.value.copy(col(c));m.material.uniforms.a.value=a}
@@ -112,6 +116,6 @@ export class Effets{
     for(const m of this.dom){if(m.t>=1){m.visible=false;continue}m.t+=dt/m.d;const k=Math.min(1,m.t),e=1-Math.pow(1-k,3);m.visible=k<1;m.scale.setScalar(Math.max(.01,m.r*e));m.scale.y*=.62;m.material.uniforms.t.value=k}
     this.fT=Math.max(0,(this.fT||0)-dt*2);for(const l of this.lum){l.t+=dt;l.intensity=l.t<l.d?l.i*.75*Math.pow(1-l.t/l.d,2)*(.4+.6*J):0}
     L=this.S;for(let i=L.length-1;i>=0;i--){L[i].t+=dt;if(L[i].t>=L[i].d)L.splice(i,1)}
-    if(this.passe){const u=this.passe.uniforms;while(L.length>8)L.shift();this.passe.enabled=L.length>0;u.n.value=L.length;L.forEach((o,i)=>{if(o.suit){o.x=o.suit.x;o.z=o.suit.z}const k=o.t/o.d,e=1-(1-k)*(1-k);u.W.value[i].set(o.x,o.z,o.fixe?o.r:o.r*e,o.f*(o.fixe?1:(1-k)))});if(L.length){cam.updateMatrixWorld();u.oeil.value.copy(cam.position);u.iVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)}}
+    if(this.passe){const u=this.passe.uniforms;while(L.length>8)L.shift();this.passe.enabled=L.length>0;u.n.value=L.length;L.forEach((o,i)=>{if(o.suit){o.x=o.suit.x;o.z=o.suit.z}const k=o.t/o.d,e=1-(1-k)*(1-k);u.W.value[i].set(o.x,o.z,o.fixe?o.r:o.r*e,o.f*.3*(o.fixe?1:(1-k)))});if(L.length){cam.updateMatrixWorld();u.oeil.value.copy(cam.position);u.iVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)}}
     this.F.maj(dt,time,J);S.fin(time);A.fin(time);this.dan.fin(time);F.fin()}
 }

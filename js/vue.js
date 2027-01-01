@@ -188,7 +188,10 @@ function construit(G){
     if(L.k==='repaire'){for(let i=0;i<13;i++){const a=i/13*TAU+.2;if(i===3||i===4)continue;const o=A(new T.ConeGeometry(.55+R()*.3,3.4+R()*2.6,5),std(['#d8c8a6','#f0b23c','#5fae8a'][terre],{roughness:.8}),Math.cos(a)*10.5,1.5,Math.sin(a)*10.5);o.rotation.set(Math.sin(a)*-.4,0,Math.cos(a)*.4)}for(let i=0;i<9;i++){const o=A(new T.IcosahedronGeometry(.3+R()*.3,0),std(['#cdbf9f','#e8912c','#d8f0c0'][terre]),(R()-.5)*14,.15,(R()-.5)*14);o.rotation.set(R()*3,R()*3,0)}L.v={}}
     decor.add(q)});macV(G)}
 
-export function nouvelle(G){appris={};construit(G);FX.vide();SC.forEach(o=>{o.t=9;o.m.visible=false});cadavres.length=chiffres.length=0;if(boss){sc.remove(boss.g);boss=null}coloA=null;setHeros(G);for(let i=0;i<4;i++)if(!G.js.some(j=>j.i===i))ELF[i].forEach(L=>L.g.visible=false);ELF.flat().forEach(L=>L.tr.length=0);G.J=G.js.find(j=>j.i===moi)||G.js[0];cam.userData.x=G.p.x;cam.userData.z=G.p.z;lent=0}
+// tout ce qui peut surgir en pleine partie est préparé d'avance : pas d'à-coup à l'arrivée d'un boss ou d'un mini-boss
+let chaud=false;function prechauffe(){if(chaud)return;chaud=true;const g=new T.Group(),L=[];try{for(const k of['courge','tortue','corbac'])if(bossPret(k))g.add(creeMini(k).g);for(const k of['boss','reine','crapaud'])if(bossPret(k))g.add(creeBossS(k).g);if(morceau('ruche','ruche')){const o=new T.Mesh(morceau('ruche','ruche'),new T.MeshLambertMaterial({vertexColors:true}));o.castShadow=true;g.add(o)}
+  sc.traverse(o=>{if(!o.visible){L.push(o);o.visible=true}});sc.add(g);const c=rd.getRenderTarget();rd.setRenderTarget(comp.readBuffer);rd.compile(sc,cam);rd.setRenderTarget(c)}catch(e){console.warn(e)}L.forEach(o=>o.visible=false);sc.remove(g)}
+export function nouvelle(G){appris={};construit(G);FX.vide();SC.forEach(o=>{o.t=9;o.m.visible=false});cadavres.length=chiffres.length=0;if(boss){sc.remove(boss.g);boss=null}coloA=null;setHeros(G);for(let i=0;i<4;i++)if(!G.js.some(j=>j.i===i))ELF[i].forEach(L=>L.g.visible=false);ELF.flat().forEach(L=>L.tr.length=0);G.J=G.js.find(j=>j.i===moi)||G.js[0];cam.userData.x=G.p.x;cam.userData.z=G.p.z;lent=0;prechauffe()}
 // moi : numéro du joueur assis devant cet écran
 export function setMoi(i){moi=i}
 const HK=[{},{},{},{}];

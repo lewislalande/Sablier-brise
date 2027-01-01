@@ -234,7 +234,7 @@ export const UNIONS={
 // chemins : à trois et six minutes, deux portes ; l'équipe passe l'une ou l'autre. p : ce qu'on gagne, m : ce que ça coûte
 export const CHEMT=[180,360],CHEMD=28;
 export const CHEMINS={
-  marchand:{n:'Route des marchands',ic:'ceinture',c:'#ffd257',p:'Trois coffres tout de suite',m:''},
+  marchand:{n:'Route des marchands',ic:'ceinture',c:'#ffd257',p:'Un grand coffre tout de suite',m:''},
   os:{n:'Chemin des os',ic:'courroux',c:'#d58bff',p:'Un pacte',m:'La horde grossit'},
   esprits:{n:'Sentier des esprits',ic:'comete',c:'#ff9a5a',p:'Tes esprits gagnent un rang',m:'Monstres plus solides'},
   source:{n:'Val des sources',ic:'coeur',c:'#7fe0a0',p:'Vie pleine, et plus de vie',m:''},

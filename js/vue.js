@@ -199,9 +199,17 @@ function construit(G){
     decor.add(q)});macV(G)}
 
 // tout ce qui peut surgir en pleine partie est préparé d'avance : pas d'à-coup à l'arrivée d'un boss ou d'un mini-boss
-let chaud=false;function prechauffe(){if(chaud)return;chaud=true;const g=new T.Group(),L=[];try{for(const k of['courge','tortue','corbac'])if(bossPret(k))g.add(creeMini(k).g);for(const k of['boss','reine','crapaud','mammouth'])if(bossPret(k))g.add(creeBossS(k).g);if(morceau('ruche','ruche')){const o=new T.Mesh(morceau('ruche','ruche'),new T.MeshLambertMaterial({vertexColors:true}));o.castShadow=true;g.add(o)}
-  sc.traverse(o=>{if(!o.visible){L.push(o);o.visible=true}});sc.add(g);const c=rd.getRenderTarget();rd.setRenderTarget(comp.readBuffer);rd.compile(sc,cam);rd.setRenderTarget(c)}catch(e){console.warn(e)}L.forEach(o=>o.visible=false);sc.remove(g)}
-export function nouvelle(G){appris={};construit(G);FX.vide();SC.forEach(o=>{o.t=9;o.m.visible=false});cadavres.length=chiffres.length=0;if(boss){sc.remove(boss.g);boss=null}coloA=null;setHeros(G);for(let i=0;i<4;i++)if(!G.js.some(j=>j.i===i))ELF[i].forEach(L=>L.g.visible=false);ELF.flat().forEach(L=>L.tr.length=0);G.J=G.js.find(j=>j.i===moi)||G.js[0];cam.userData.x=G.p.x;cam.userData.z=G.p.z;lent=0;prechauffe()}
+// dessine une fois, hors écran, tout ce qui peut apparaître : rien ne se prépare plus en pleine partie
+export function chauffe(mk){const g=new T.Group(),montre=[],cul=[],nb=[];const dec=decor,tr=terre,mo=macO,bl=bleM,ck=cielK;try{
+  for(const k of['courge','tortue','corbac'])if(bossPret(k))g.add(creeMini(k).g);for(const k of['boss','reine','crapaud','mammouth'])if(bossPret(k))g.add(creeBossS(k).g);if(colossePret()&&!CG){CG=creeColosse();CG.teinte(['feu','foudre','givre','vent'].map(tons));sc.add(CG.g)}
+  if(morceau('ruche','ruche')){const o=new T.Mesh(morceau('ruche','ruche'),new T.MeshLambertMaterial({vertexColors:true}));o.castShadow=true;g.add(o)}
+  for(const[k,n]of[['plaque','0_0'],['faux',0],['boulet',0],['cor',0],['lanterne',0],['arche',0],['dragonT',''],['dragonC',0]])piece(k,n);volcan();objet('hache00');objet('bouclier0');if(heroPret('ombre')==='ombre')objet('double0');
+  sceau('feu+vent',0,0,1);const s0=SC[0];if(s0)g.add(s0.m.clone());{const o=new T.Mesh(new T.BoxGeometry(1,1,1),std('#c77bff',{emissive:'#8a3ad8',emissiveIntensity:.7}));o.castShadow=true;g.add(o)}
+  sc.add(g);const V0=cam.position.clone(),Q0=cam.quaternion.clone();cam.position.set(0,24,16);cam.lookAt(0,0,0);soleil.position.set(-17,30,9);soleil.target.position.set(0,0,0);sc.updateMatrixWorld(true);
+  const dessine1=()=>{montre.length=cul.length=nb.length=0;sc.traverse(o=>{if(!o.visible){montre.push(o);o.visible=true}if(o.frustumCulled){cul.push(o);o.frustumCulled=false}if(o.isInstancedMesh&&o.count===0){nb.push(o);o.count=1}});const c=rd.getRenderTarget(),B=comp.readBuffer;rd.shadowMap.needsUpdate=true;B.scissorTest=true;B.scissor.set(0,0,2,2);rd.setRenderTarget(B);rd.render(sc,cam);B.scissorTest=false;B.scissor.set(0,0,B.width,B.height);rd.setRenderTarget(c);montre.forEach(o=>o.visible=false);cul.forEach(o=>o.frustumCulled=true);nb.forEach(o=>o.count=0)};
+  if(mk)for(const t of[0,1,2,3]){decor=null;construit(mk(t));dessine1();sc.remove(decor);decor.traverse(o=>o.geometry&&o.geometry.dispose())}else dessine1();cam.position.copy(V0);cam.quaternion.copy(Q0)}catch(e){console.warn(e)}
+  decor=dec;terre=tr;macO=mo;bleM=bl;cielK=ck;sc.remove(g);for(const o of SC){o.t=9;o.m.visible=false}for(const k in PC)PC[k].visible=false;for(const k in OBJ)OBJ[k].visible=false;if(CG)CG.g.visible=false}
+export function nouvelle(G){appris={};construit(G);FX.vide();SC.forEach(o=>{o.t=9;o.m.visible=false});cadavres.length=chiffres.length=0;if(boss){sc.remove(boss.g);boss=null}coloA=null;setHeros(G);for(let i=0;i<4;i++)if(!G.js.some(j=>j.i===i))ELF[i].forEach(L=>L.g.visible=false);ELF.flat().forEach(L=>L.tr.length=0);G.J=G.js.find(j=>j.i===moi)||G.js[0];cam.userData.x=G.p.x;cam.userData.z=G.p.z;lent=0}
 // moi : numéro du joueur assis devant cet écran
 export function setMoi(i){moi=i}
 const HK=[{},{},{},{}];
@@ -464,14 +472,14 @@ function souffleE(el,v,g,n,ph){const F=FX.F,P=F.ton(el);for(let i=0;i<n;i++){con
   if(R()<.16)FX.gerbe(v.x,v.z,1,ELEMENTS[el].c,2.4,.2,{y:v.y,g:el==='feu'?3:-3})}
 let CG=null,coloA=null;const tons=el=>[0,1,2].map(i=>FX.F.pal[FX.F.ton(el)*3+i]);
 function colosse3(G,dt){const C=G.colo;if(!C){if(CG)CG.g.visible=false;return}if(!CG){if(!colossePret())return;CG=creeColosse();sc.add(CG.g)}const g=CG.g,E=C.els,S=FX.sol,P=[E[0],E[1],E[2]||E[0],E[3]||E[1]];g.visible=true;CG.teinte(P.map(tons));
-  let y=0,air=0,nait=1.12;if(C.saut){const k=1-Math.max(0,C.saut.t)/C.saut.t0;if(C.saut.ne){y=30*Math.max(0,1-k*k*k*1.02);air=.35+.6*k*k*k;if(k<.25)g.visible=false}else{y=Math.sin(Math.PI*k)*7;air=k}S.add(C.saut.x,.08,C.saut.z,C.saut.ne?8.5:7,C.saut.ne?8.5:7,time,col('#ffd87a'),.8,4,k)}
+  let y=0,air=0,nait=1.12*C.g;if(C.saut){const k=1-Math.max(0,C.saut.t)/C.saut.t0;if(C.saut.ne){y=30*Math.max(0,1-k*k*k*1.02);air=.35+.6*k*k*k;if(k<.25)g.visible=false}else{y=Math.sin(Math.PI*k)*7;air=k}S.add(C.saut.x,.08,C.saut.z,(C.saut.ne?8.5:7)*(1+(C.g-1)*.45),(C.saut.ne?8.5:7)*(1+(C.g-1)*.45),time,col('#ffd87a'),.8,4,k)}
   if(C.t<.8)nait*=1+.25*Math.sin(time*50)*(.8-C.t)*.3;g.position.set(C.x,y,C.z);let q=Math.PI/2-C.a-g.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));g.rotation.y+=q*Math.min(1,dt*11);
   CG.k=(CG.k||0)+((C.v>0?1:0)-(CG.k||0))*Math.min(1,dt*8);const u=time-(CG.der??-9),f=u<.62&&!C.saut?{q:u/.24*.45+(u>.24?(u-.24)*.5:0),bras:CG.bras}:null;CG.maj(time,C.ph,CG.k,f&&f.q<1?f:null,air,nait);CG.coup.value=Math.max(0,CG.coup.value-dt*3);
   // pas lourds
   const pas=Math.floor(C.ph*1.35/Math.PI);if(pas!==CG.pas){CG.pas=pas;if(C.v>0){FX.fumee(C.x,C.z,2,'#9a8262',1,2.5);son.place(C.x,C.z);son.joue('chute',{vol:.3,ton:.65,ecart:.2});son.place()}}
-  S.add(C.x,.04,C.z,5.4/(1+y*.05),5/(1+y*.05),0,noir,.55,9,0,0);if(!C.saut){S.add(C.x,.05,C.z,3.4,3.4,time*.7,col(C.uni?'#fff1c0':'#ffd87a'),C.uni?.95:.55,7);if(C.uni)FX.fil.add(C.x,0,C.z,C.x,9,C.z,1.1,col('#ffd87a'),.4)}
-  if(g.visible){souffleE(P[2],CG.point('g'),1.15,5,0);souffleE(P[3],CG.point('d'),1.15,5,1);souffleE(P[1],CG.point('tete'),1.1,5,2);souffleE(P[0],CG.point('dos'),1.25,5,3);souffleE(P[0],CG.point('cg'),.7,3,4);souffleE(P[0],CG.point('cd'),.7,3,5)}
-  const V=visee(G,G.vise&&G.vise.x,G.vise&&G.vise.z);{const x=V.x-G.p.x,z=V.z-G.p.z,d=Math.hypot(x,z);if(d>10){V.x=G.p.x+x*10/d;V.z=G.p.z+z*10/d}}if(C.bo<=0&&!C.saut&&!G.p.mort)S.add(V.x,.07,V.z,7,7,0,col('#ffd87a'),.6+.12*Math.sin(time*7),7)}
+  S.add(C.x,.04,C.z,5.4*C.g/(1+y*.05),5*C.g/(1+y*.05),0,noir,.55,9,0,0);if(!C.saut){S.add(C.x,.05,C.z,3.4*C.g,3.4*C.g,time*.7,col(C.uni?'#fff1c0':'#ffd87a'),C.uni?.95:.55,7);if(C.uni)FX.fil.add(C.x,0,C.z,C.x,9,C.z,1.1,col('#ffd87a'),.4)}
+  if(g.visible){souffleE(P[2],CG.point('g'),1.15*C.g,5,0);souffleE(P[3],CG.point('d'),1.15*C.g,5,1);souffleE(P[1],CG.point('tete'),1.1*C.g,5,2);souffleE(P[0],CG.point('dos'),1.25*C.g,5,3);souffleE(P[0],CG.point('cg'),.7*C.g,3,4);souffleE(P[0],CG.point('cd'),.7*C.g,3,5)}
+  const V=visee(G,G.vise&&G.vise.x,G.vise&&G.vise.z);{const x=V.x-G.p.x,z=V.z-G.p.z,d=Math.hypot(x,z);if(d>10){V.x=G.p.x+x*10/d;V.z=G.p.z+z*10/d}}if(C.bo<=0&&!C.saut&&!G.p.mort)S.add(V.x,.07,V.z,7*(1+(C.g-1)*.45),7*(1+(C.g-1)*.45),0,col('#ffd87a'),.6+.12*Math.sin(time*7),7)}
 const MT=[{},{},{},{}];function monture(G,J,dt){const M=J.mon,L=MT[J.i];for(const k in L)if(k!=='pr'&&L[k])L[k].g.visible=false;if(!M)return;const tk=tenueDe(J,M.el),ke=M.el+tk;if(!L[ke]){const E=esprit(M.el,tk);if(!E)return;const o=new T.Group();E.g.position.y=.1;o.add(E.g);E.porte=o;E.g.scale.setScalar(1);sc.add(o);L[ke]={g:o,E}}
   const Q=L[ke],p=J.p,k=Math.min(1,(M.t0-M.t)*5)*(M.t<.4?.6+M.t:1),c=ELEMENTS[M.el].c,H=HE[J.i];Q.g.visible=true;const b=Math.sin(time*13);Q.g.position.set(p.x-p.fx*2.1,1.15+.16*b,p.z-p.fz*2.1);Q.g.rotation.set(1.12+.05*b,H.g.rotation.y,0,'YXZ');Q.g.scale.setScalar(2.35*k);Q.E.maj(time*1.4,1,2,0,null);
   FX.sol.add(p.x,.04,p.z,4.4,4.4,0,noir,.5,9,0,0);FX.sol.add(p.x,.06,p.z,3,3,-time*6,col(c),.8,13,-time*1.6%1,.6);const v=new T.Vector3();for(const s of[-1,1]){v.set(p.x-p.fx*1.3-p.fz*s*1.1,.5,p.z-p.fz*1.3+p.fx*s*1.1);souffleE(M.el,v,1.15,4,s)}
@@ -611,15 +619,15 @@ export function dessine(G,dt,mode){rd.shadowMap.needsUpdate=(nImg++&1)===0;
   // caméra
   const u=cam.userData;u.x??=p.x;u.z??=p.z;const vv=1-Math.exp(-dt*7);u.x+=(p.x+p.fx*(p.bouge?1.3:0)-u.x)*vv;u.z+=(p.z+p.fz*(p.bouge?1:0)-u.z)*vv;secousse=Math.max(0,secousse-dt*2.2);las=Math.max(0,las-dt*.6);const tr=secousse*secousse*forceSec,q=tr*1.05,sx=q*(Math.sin(time*53)*.6+Math.sin(time*91+2)*.4),sy=q*(Math.sin(time*61+1)*.6+Math.sin(time*83)*.4),portrait=LG<HT;
   if(mode==='titre'){const x=portrait?0:LG>1100?.12:-2.6;cam.position.set(p.x+x+Math.sin(time*.2)*.3,portrait?3.2:2.7,p.z+(portrait?13.5:7.6));cam.lookAt(p.x+x,portrait?-3.1:LG>1100?.95:1.75,p.z)}
-  else{u.g=(u.g||0)+((G.colo||G.mon?1:0)-(u.g||0))*Math.min(1,dt*2.2);const h=(portrait?27:22.5)*(1+.17*u.g);cam.position.set(u.x+sx,h+sy*.5-tr*1.1,u.z+h*.66+sy);cam.lookAt(u.x+sx*.6,0,u.z-.8+sy*.6);cam.rotateZ(tr*.022*Math.sin(time*47+3))}
+  else{u.g=(u.g||0)+((G.colo?1+(G.colo.g-1)*1.5:G.mon?1:0)-(u.g||0))*Math.min(1,dt*2.2);const h=(portrait?27:22.5)*(1+.17*u.g);cam.position.set(u.x+sx,h+sy*.5-tr*1.1,u.z+h*.66+sy);cam.lookAt(u.x+sx*.6,0,u.z-.8+sy*.6);cam.rotateZ(tr*.022*Math.sin(time*47+3))}
   FX.px=p.x;FX.pz=p.z;majSceaux(dt);FX.maj(dt,time,cam);
   soleil.position.set(u.x-17,30,u.z+9);soleil.target.position.set(u.x,0,u.z);
-  if(basse)rd.render(sc,cam);else comp.render(dt);
+  comp.render(dt);
   // chiffres
   ctx.clearRect(0,0,LG,HT);if(mode!=='titre'){dessineBulles(G,ctx);portesT(G,ctx);if(lienN&&time-lienN.t<.05&&!G.fin&&time-unionT>1.3){const e=ecran(lienN.x,lienN.z);ctx.save();ctx.textAlign='center';ctx.lineJoin='round';ctx.font='800 30px "Alegreya Sans",sans-serif';ctx.lineWidth=6;ctx.strokeStyle='#1a1016';ctx.strokeText(lienN.n,e.x,e.y-58);ctx.fillStyle=lienN.c;ctx.fillText(lienN.n,e.x,e.y-58);ctx.restore()}for(const j of G.js)if(j!==G.J||j.p.mort)compagnon(G,ctx,j);pres2(G,ctx,dt);reperes(G,ctx);ctx.textAlign='center';ctx.lineJoin='round';for(let i=chiffres.length-1;i>=0;i--){const c=chiffres[i];c.t+=dt;if(c.t>.65){chiffres.splice(i,1);continue}V.set(c.x,c.y+Math.max(0,c.t)*2,c.z).project(cam);const s=c.s*(1+.5*Math.max(0,Math.min(1,1-c.t*9))*(c.t>=0?1:0)),X=(V.x*.5+.5)*LG,Y=(-V.y*.5+.5)*HT;ctx.globalAlpha=c.t>.45?(.65-c.t)*5:1;ctx.font=`700 ${s}px "Alegreya Sans",sans-serif`;ctx.lineWidth=4;ctx.strokeStyle='#1a1016';ctx.strokeText(c.v,X,Y);ctx.fillStyle=c.c;ctx.fillText(c.v,X,Y)}ctx.globalAlpha=1}
 }
 // baisse la qualité si l'appareil peine
-let mes=0,nm=0;export function mesure(dt){mes+=dt;nm++;if(nm>=150){const f=mes/nm;mes=nm=0;if(!basse&&f>1/38){basse=true;soleil.shadow.mapSize.set(1024,1024);soleil.shadow.map&&(soleil.shadow.map.dispose(),soleil.shadow.map=null);taille()}}}
+let mes=0,nm=0,dep=0;export const repart=()=>{dep=0;mes=nm=0};export function mesure(dt){dep+=dt;if(dep<5||basse)return;nm++;if(dt>1/40)mes++;if(nm>=240){if(mes>nm*.6){basse=true;bloom.enabled=false;FX.passe.enabled=false;taille()}mes=nm=0}}
 const RC=new T.Raycaster(),NDC=new T.Vector2(),SOLP=new T.Plane(new T.Vector3(0,1,0),-.4),PT=new T.Vector3();
 // point du sol sous la souris
 export const vise=(x,y)=>{NDC.set(x/LG*2-1,1-y/HT*2);RC.setFromCamera(NDC,cam);return RC.ray.intersectPlane(SOLP,PT)?{x:PT.x,z:PT.z}:null};
@@ -647,3 +655,4 @@ function cliche(h){const P=perso(h);P.mx.update(.4);portraits['h-'+h]=photo(P.g,
 // une arme, sculptée, pour l'accueil
 export function clicheA(k){const n={miroir:'plaque',braise:'bottes'}[k]||k,c='a-'+k;if(!portraits[c]){const q=morceau('objets',n);if(!q)return'';const o=new T.Mesh(q,new T.MeshLambertMaterial({vertexColors:true,emissive:'#2a2230'}));q.computeBoundingSphere();const B=q.boundingSphere,g=new T.Group();o.position.copy(B.center).multiplyScalar(-1);g.add(o);g.rotation.set(.15,n==='cor'?0:n==='faux'?.2:-.45,n==='faux'?.5:0);portraits[c]=photo(g,0,.4,B.radius*4.1,0)}return portraits[c]}
 export function clicheT(el,tn){const k='t-'+el+tn;if(!portraits[k]){const E=esprit(el,tn);if(!E)return'';E.maj(1.05,0,0,0);E.g.traverse(o=>{if(o.isSprite||o.isInstancedMesh)o.visible=false});portraits[k]=photo(E.g,.55,1.75,4.3,1.5)}return portraits[k]}
+export const programmes=()=>rd.info.programs;

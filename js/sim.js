@@ -26,7 +26,7 @@ const joueur=(els,i,n,o)=>({i,perso:o,hC:HEROS[o.h].cd,ar:{t:0,x:0,z:0,vx:0,vz:0
 // opt : niv, difficulté de 0 à 4 · persos, un camp par joueur
 export function creer(els,seed,terre=0,opt={}){
   const T=Array.isArray(els[0])?els:[els],G={rng:seed|0,dif:Math.max(0,Math.min(NIVEAUX.length-1,opt.niv|0)),or:0,combos:0,oh:[],as:null,asT:ASSAUTS.debut,asV:null,terre:CARTES[terre]?terre:0,tot:null,totT:MONTURE.debut,totN:0,cl:.35,colo:null,coloN:0,leu:[],mares:[],evt:null,evtT:70,evtV:[],evtN:0,mini:null,miT:null,miN:0,miV:[],mac:null,glaces:[],av:[],avT:38,un:[],po:null,poN:0,chs:[],t:0,ev:[],en:[],id:1,grid:new Map(),pr:[],zo:[],on:[],co:[],q:[],gem:[],tirs:[],lieux:[],obs:[],fx:[],failles:[],
-    js:T.map((e,i)=>joueur(e,i,T.length,persoOk((opt.persos||[])[i]))),J:null,bul:[],bulT:9,niv:1,xp:0,dg:[],pluieT:0,belierT:0,xpTot:0,tues:0,fermees:0,spawnT:0,eliteT:150,failleT:0,phase:'horde',fin:null,degats:{},boss:null,encercle:0,fusions:0,unions:0};
+    js:T.map((e,i)=>joueur(e,i,T.length,persoOk((opt.persos||[])[i]))),J:null,bul:[],bulT:9,niv:1,xp:0,dg:[],pluieT:0,belierT:0,xpTot:0,tues:0,fermees:0,spawnT:0,eliteT:100,failleT:0,phase:'horde',fin:null,degats:{},boss:null,encercle:0,fusions:0,unions:0};
   G.J=G.js[0];for(const k of PERSO)Object.defineProperty(G,k,{get(){return this.J[k]},set(v){this.J[k]=v}});
   carte(G);for(const j of G.js){G.J=j;calc(G);G.p.pv=G.S.pv}G.J=G.js[0];grille(G);return G}
 const vivants=G=>G.js.filter(j=>!j.p.mort);
@@ -38,7 +38,7 @@ export const pret=G=>Math.min(G.mains[0].ch,G.mains[1].ch);
 function carte(G){
   const pts=[{x:0,z:0,r:12}],place=(d0,d1,r)=>{for(let k=0;k<200;k++){const a=rnd(G)*TAU,d=d0+rnd(G)*(d1-d0),x=cos(a)*d,z=sin(a)*d;if(pts.every(p=>hyp(p.x-x,p.z-z)>p.r+r)){pts.push({x,z,r});return{x,z}}}return null};
   const L=(k,o,n,a,b,r)=>{for(let i=0;i<n;i++){const p=place(a,b,r);p&&G.lieux.push({k,...p,...o,pris:false,pr:0})}};
-  L('repaire',{},1,52,64,13);L('pierre',{},1,18,24,7);L('pierre',{},5,30,76,9);{const E=[...new Set(G.js.flatMap(j=>j.mains.map(m=>m.el)))];G.lieux.filter(l=>l.k==='pierre').forEach((l,i)=>l.el=i<2?E[i%E.length]:pick(G,E))}L('coffre',{},3,15,32,6);L('coffre',{},8,34,80,8);L('source',{},4,28,76,8);
+  L('repaire',{},1,52,64,13);L('pierre',{},1,18,24,7);L('pierre',{},5,30,76,9);{const E=[...new Set(G.js.flatMap(j=>j.mains.map(m=>m.el)))];G.lieux.filter(l=>l.k==='pierre').forEach((l,i)=>l.el=i<2?E[i%E.length]:pick(G,E))}L('source',{},4,28,76,8);
   {const q=place(19,27,8)||{x:22,z:0};G.mac={k:MACHINES[G.terre].k,x:q.x,z:q.z,r:1.9,cd:0,t:0,t0:1,p:0,a:0,tic:0,J:null}}
   for(let i=0;i<58;i++){const p=place(10,RAYON-3,2.6);if(p)G.obs.push({...p,r:.7+rnd(G)*.9,k:rnd(G)<.55?'arbre':'roche',a:rnd(G)*TAU})}
   // les mares du marais ralentissent le joueur
@@ -260,7 +260,7 @@ function pasChemins(G,dt){const P=G.po;
   P.t-=dt;const V=vivants(G);let g=null;for(const a of P.A){const n=V.filter(j=>!j.p.aval&&hyp(j.p.x-a.x,j.p.z-a.z)<2.7).length;a.n=n;a.p=Math.max(0,a.p+(n?dt*(n/V.length)/1.15:-dt*.7));if(a.p>=1)g=a}
   if(g){G.po=null;passe(G,g.k,g.x,g.z)}else if(P.t<=0){G.po=null;ev(G,'portesfin')}}
 function passe(G,k,x,z){G.chs.push(k);ev(G,'chemin',k,x,z);const tousJ=f=>{for(const j of G.js){G.J=j;f(j)}G.J=G.js[0]};
-  if(k==='marchand')tousJ(j=>j.coffres.push('coffre','coffre','coffre'));if(k==='os')tousJ(j=>j.pacA++);if(k==='source')tousJ(j=>{calc(G);if(!j.p.mort)j.p.pv=j.S.pv});
+  if(k==='marchand')tousJ(j=>j.coffres.push('boss'));if(k==='os')tousJ(j=>j.pacA++);if(k==='source')tousJ(j=>{calc(G);if(!j.p.mort)j.p.pv=j.S.pv});
   if(k==='esprits')tousJ(j=>{for(const m of j.mains)if(m.rang<RANGMAX)m.rang++});if(k==='geant'){G.cl=1;tousJ(j=>{for(const m of j.mains)m.ch=Math.max(1,m.ch)});ev(G,'coloPret')}
   if(k==='arene'){tousJ(j=>j.coffres.push('boss'));G.miT=0;G.miF=1}}
 
@@ -279,8 +279,11 @@ function joint(G){const q=pret(G);if(G.p.mort)return;if(G.colo){bondColo(G);retu
 /* ---------- le Colosse : tous les esprits en un seul géant ---------- */
 // il marche vers la souris (à deux, entre les deux souris) et frappe seul ; un clic le fait bondir
 function invoque(G){const L=G.js.filter(j=>!j.p.mort),els=L.length>1?[...L.map(j=>j.mains[0].el),...L.map(j=>j.mains[1].el)].slice(0,4):tous(G).map(m=>m.el),V=cibleColo(G,8);for(const j of G.js){for(const m of j.mains){m.ch=0;m.bank=0}j.veut=0;j.p.inv=Math.max(j.p.inv,.6)}
-  G.cl=0;G.coloN++;G.colo={x:V.x,z:V.z,a:PI/2,t:COLOSSE.t,t0:COLOSSE.t,els,n:0,cd:1.5,bo:1.6,saut:{x0:V.x,z0:V.z,x:V.x,z:V.z,t:1.1,t0:1.1,ne:1},ph:0,bras:0,uni:0};ev(G,'colosse',V.x,V.z,els);}
-const forceColo=G=>(80+G.niv*21)*G.js.reduce((a,j)=>a+j.S.fus,0)/G.js.length;
+  const B=gabarit(G);G.cl=0;G.coloN++;G.colo={g:B.g,f:B.f,x:V.x,z:V.z,a:PI/2,t:COLOSSE.t,t0:COLOSSE.t,els,n:0,cd:1.5,bo:1.6,saut:{x0:V.x,z0:V.z,x:V.x,z:V.z,t:1.1,t0:1.1,ne:1},ph:0,bras:0,uni:0};ev(G,'colosse',V.x,V.z,els);}
+const forceColo=G=>(80+G.niv*21)*G.js.reduce((a,j)=>a+j.S.fus,0)/G.js.length*(G.colo?G.colo.f:1);
+// g : sa taille, f : sa force. Il garde tout ce que les esprits ont gagné : rangs, évolutions, zone, échos
+export function gabarit(G){let r=0,z=0,f=0,e=0;const n=G.js.length;for(const j of G.js){for(const m of j.mains){r+=(m.rang-1)/(RANGMAX-1)/2/n;f+=m.f.length/2/n}z+=j.S.zone/n;e+=j.S.echo/n}return{g:Math.min(2.2,1+.7*r+.28*(z-1)+.06*f),f:(1+.5*r)*(1+.08*f)*(1+.1*e)}}
+const large=C=>1+(C.g-1)*.45;
 function frapColo(G,x,z,r,k){const C=G.colo,el=C.els[C.n++%C.els.length],s={id:'colosse',els:[el],fus:1},d=forceColo(G)*k;ev(G,'coloFrappe',x,z,r,el);explose(G,x,z,r,d*(el==='foudre'?.8:1),s,{pousse:el==='vent'?15:7});brise(G,x,z,r,1,new Set());
   if(el==='feu'&&G.zo.length<40)G.zo.push({J:G.J,x,z,r:r*.75,t:2.6,tic:.3,d:d*.14,s,k:'braise',c:ELEMENTS.feu.c});if(el==='givre')pres(G,x,z,r,e=>gele(G,e,1.7));
   if(el==='foudre'){let c={x,z};const v=new Set();for(let i=0;i<7;i++){const e=proche(G,c.x,c.z,8,v);if(!e)break;v.add(e.id);ev(G,'eclair',c.x,c.z,e.x,e.z);touche(G,e,d*.7,s,{muet:1});c={x:e.x,z:e.z}}}}
@@ -288,13 +291,13 @@ function frapColo(G,x,z,r,k){const C=G.colo,el=C.els[C.n++%C.els.length],s={id:'
 function cibleColo(G,m){const V=visee(G,G.vise&&G.vise.x,G.vise&&G.vise.z),x=V.x-G.p.x,z=V.z-G.p.z,d=hyp(x,z),k=d>m?m/d:1;return{x:G.p.x+x*k,z:G.p.z+z*k}}
 function bondColo(G){const C=G.colo;if(C.bo>0||C.saut)return;const V=cibleColo(G,10);C.bo=2.1;C.saut={x0:C.x,z0:C.z,x:V.x,z:V.z,t:.55,t0:.55};C.a=atan2(V.z-C.z,V.x-C.x);ev(G,'coloBond',C.x,C.z,V.x,V.z)}
 function pasColo(G,dt){const C=G.colo;if(!C)return;const L=vivants(G);if(!L.length)return;C.t-=dt;C.bo-=dt;
-  if(C.saut){const B=C.saut;B.t-=dt;const k=1-Math.max(0,B.t)/B.t0;C.x=B.x0+(B.x-B.x0)*k;C.z=B.z0+(B.z-B.z0)*k;if(B.t<=0){C.saut=null;C.cd=.45;G.J=L[C.n%L.length];frapColo(G,C.x,C.z,(B.ne?8.5:7)*(1+.15*(C.uni?1:0)),B.ne?3:2.6)}return}
+  if(C.saut){const B=C.saut;B.t-=dt;const k=1-Math.max(0,B.t)/B.t0;C.x=B.x0+(B.x-B.x0)*k;C.z=B.z0+(B.z-B.z0)*k;if(B.t<=0){C.saut=null;C.cd=.45;G.J=L[C.n%L.length];frapColo(G,C.x,C.z,(B.ne?8.5:7)*large(C)*(1+.15*(C.uni?1:0)),B.ne?3:2.6)}return}
   let x=0,z=0;const W=[];for(const j of L){G.J=j;const V=cibleColo(G,8);W.push(V);x+=V.x/L.length;z+=V.z/L.length}
   // deux souris au même endroit : il s'emporte
   C.uni=W.length>1&&W.every(w=>hyp(w.x-x,w.z-z)<2.8)?1:0;G.J=L[C.n%L.length];
   const dx=x-C.x,dz=z-C.z,d=hyp(dx,dz),v=COLOSSE.v*(C.uni?1.25:1);C.v=0;if(d>1.2&&!(C.fr>0)){const q=Math.min(d,v*dt);C.x+=dx/d*q;C.z+=dz/d*q;C.v=v;C.ph+=q;C.a=atan2(dz,dx)}
-  C.cd-=dt;C.fr=(C.fr||0)-dt;if(C.cd<=0){const e=proche(G,C.x,C.z,5.2);if(e||G.failles.some(f=>hyp(f.x-C.x,f.z-C.z)<5)){const t=e||G.failles.find(f=>hyp(f.x-C.x,f.z-C.z)<5),a=atan2(t.z-C.z,t.x-C.x);C.a=a;C.cd=C.uni?.62:.95;C.fr=.34;C.bras^=1;ev(G,'coloLeve',C.bras);const J=G.J;G.q.push({J,t:.24,f:()=>{if(G.colo===C)frapColo(G,C.x+cos(a)*2.6,C.z+sin(a)*2.6,4.6,1.25)}})}}
-  if(C.t<=0&&!(C.fr>0)){ev(G,'coloFin',C.x,C.z,9,C.els);C.n=0;for(let i=0;i<C.els.length;i++)frapColo(G,C.x,C.z,9,2.2/C.els.length);G.colo=null;for(const j of G.js)for(const m of j.mains)m.ch=Math.max(m.ch,.3)}}
+  C.cd-=dt;C.fr=(C.fr||0)-dt;if(C.cd<=0){const e=proche(G,C.x,C.z,5.2*large(C));if(e||G.failles.some(f=>hyp(f.x-C.x,f.z-C.z)<5)){const t=e||G.failles.find(f=>hyp(f.x-C.x,f.z-C.z)<5),a=atan2(t.z-C.z,t.x-C.x);C.a=a;C.cd=C.uni?.62:.95;C.fr=.34;C.bras^=1;ev(G,'coloLeve',C.bras);const J=G.J;G.q.push({J,t:.24,f:()=>{if(G.colo===C)frapColo(G,C.x+cos(a)*2.6*C.g,C.z+sin(a)*2.6*C.g,4.6*large(C),1.25)}})}}
+  if(C.t<=0&&!(C.fr>0)){ev(G,'coloFin',C.x,C.z,9*large(C),C.els);C.n=0;for(let i=0;i<C.els.length;i++)frapColo(G,C.x,C.z,9*large(C),2.2/C.els.length);G.colo=null;for(const j of G.js)for(const m of j.mains)m.ch=Math.max(m.ch,.3)}}
 
 /* ---------- la chevauchée ---------- */
 function pasTotem(G,dt){const T=G.tot;
@@ -391,7 +394,7 @@ function apparait(G,dt){
   // assaut : une espèce domine pendant un moment, annoncée à l'avance
   if(G.as){const a=G.as;if(a.av>0){a.av-=dt;if(a.av<=0)ev(G,'assaut',a.m,1)}else if((a.t-=dt)<=0){G.as=null;G.asT=ASSAUTS.repos*(.85+rnd(G)*.3)}}
   else if(G.phase==='horde'&&G.t<DUREE-40&&!(G.evt&&G.evt.k==='ruee')){G.asT-=dt;if(G.asT<=0){const L=['araignee','rodeur'];if(G.t>150)L.push('guerrier');if(G.t>200)L.push('mage');for(const[t,k]of carteG(G).plus)if(G.t>=t)L.push(k);const M=L.map(k=>carteG(G).m[k]||k),N=L.filter((k,i)=>M[i]!==G.asV&&(!G.asV||CRAINT[M[i]]!==CRAINT[G.asV])),k=pick(G,N.length?N:L),m=carteG(G).m[k]||k;G.asV=m;G.as={k,m,av:ASSAUTS.avant,t:ASSAUTS.t,t0:ASSAUTS.t,gros:k==='guerrier'||k==='mage'||k==='epouvantail'};ev(G,'assaut',m,0)}}
-  if(G.t>G.eliteT&&G.t<DUREE){G.eliteT+=68;const[x,z]=bord(G);const e=nait(G,carteG(G).elite,x,z);ev(G,'elite',e)}
+  if(G.t>G.eliteT&&G.t<DUREE){G.eliteT+=62;const[x,z]=bord(G);const e=nait(G,carteG(G).elite,x,z);ev(G,'elite',e)}
   if(G.t>=DUREE&&G.phase==='horde'){G.phase='final';if(G.boss){G.boss.final=true;G.boss.ph2=0;G.boss.suite=0;G.boss.pvm=Math.max(G.boss.pvm*1.2,1);G.boss.pv=G.boss.pvm;G.boss.dort=false}else{const[x,z]=bord(G);G.boss=nait(G,carteG(G).boss,x,z,{final:true,m:1.05*(1+.2*G.js.reduce((a,j)=>a+j.pac.length,0)/G.js.length)})}ev(G,'final')}}
 function pasFailles(G,dt){let P=null;for(const f of FAILLES)if(G.t>=f[0])P=f;if(P){G.failleT-=dt;if(G.failleT<=0&&G.failles.length<P[2]){auPif(G);for(let k=0;k<40;k++){const a=rnd(G)*TAU,d=17+rnd(G)*14,x=G.p.x+cos(a)*d,z=G.p.z+sin(a)*d;if(hyp(x,z)>RAYON-7||G.failles.some(f=>hyp(f.x-x,f.z-z)<15)||G.lieux.some(l=>hyp(l.x-x,l.z-z)<6))continue;const f={x,z,r:1.7,pv:P[3],pvm:P[3],t:0,sp:1};G.failles.push(f);ev(G,'faille',f);G.failleT=P[1];break}}}
   for(const f of G.failles){f.t+=dt;f.sp-=dt;if(f.sp<=0&&G.en.length<350){f.sp=Math.max(.42,1.25-G.t/800);const a=rnd(G)*TAU,k=G.t>320&&rnd(G)<.16?'guerrier':rnd(G)<.55?'araignee':'rodeur',e=nait(G,k,f.x+cos(a)*1.4,f.z+sin(a)*1.4);e.kx=cos(a)*2;e.kz=sin(a)*2}}

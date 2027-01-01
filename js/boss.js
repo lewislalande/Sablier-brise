@@ -1,6 +1,6 @@
 // Les trois boss sculptés. Même style que les esprits ; animés ici, sans squelette.
 import * as T from 'three';import {geo} from './singe.js';
-const D={},FICH={boss:'grondecorne',reine:'reine',crapaud:'crapaud',courge:'courge',tortue:'tortue',corbac:'corbac',ruche:'ruche'};
+const D={},FICH={boss:'grondecorne',reine:'reine',crapaud:'crapaud',mammouth:'mammouth',courge:'courge',tortue:'tortue',corbac:'corbac',ruche:'ruche',objets:'objets'};
 export const morceau=(k,n)=>D[k]&&D[k][n];
 export async function chargeBoss(k){if(D[k]||!FICH[k])return;const j=await(await fetch(`modeles/${FICH[k]}.json`)).json(),G={};for(const n in j)G[n]=geo(j[n]);D[k]=G}
 export const bossPret=k=>!!D[k];
@@ -25,6 +25,17 @@ export function creeBossS(k){const d=D[k],g=new T.Group(),coup={value:new T.Colo
       if(Ac==='saut'){if(air>0){const u=S(air*PI),d=dou((air-.6)/.4);J.forEach((o,i)=>o.rotation.x=(i?-.9:-.6)*u);[0,1].forEach(i=>{br(i,-2.8*Math.min(1,u*2)+1.2*d,.34);cd(i,-.4)});co.rotation.x=.1-.3*u+.5*d;ma.rotation.x=.8*u}else{const a=dou(q/.2);c.position.y=-.24*a;co.rotation.x=.1+.35*a;[0,1].forEach(i=>br(i,.8*a,.4));J.forEach(o=>o.rotation.x=-.3*a)}}
       // le coup vient de partir : on retombe en douceur
       if(!Ac&&fin&&fin.t<.4){const z=1-dou(fin.t/.4),k=fin.k;if(k==='cone'){co.rotation.y+=.8*z;br(1,L(-.12,-1.3,z),L(.34,.5,z))}if(k==='cercle'||k==='seisme'||k==='saut'){co.rotation.x+=.55*z;[0,1].forEach(i=>br(i,L(-.12,-1.2,z),.34))}if(k==='cornes'){te.rotation.x+=.4*z;co.rotation.x+=.25*z}}}}
+  else if(k==='mammouth'){const c=new T.Group(),S=Math.sin,PI=Math.PI,dou=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};g.add(c);
+    const co=P(c,'corps',0,2.05,0),te=P(co,'tete',0,.75,1.45),DE=[-1,1].map(s=>P(te,'defense',s*.44,-.32,.5,peau,s)),t1=P(te,'trompe1',0,-.3,.72),t2=P(t1,'trompe2',0,-1.0,.1),OR=[-1,1].map(s=>P(te,'oreille',s*.7,.45,-.2,peau,s)),J=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([x,z])=>P(c,'jambe',x*.8,1.3,z<0?-1.15:.85,peau,x)),qu=P(co,'queue',0,.5,-1.85);g.scale.setScalar(1.06);
+    maj=(t,A,q,dort,air,v,fin)=>{const r=S(t*1.8),m=v||0,p=t*6.5;c.position.set(0,Math.abs(S(p))*.1*m,0);c.rotation.set(0,0,S(p)*.04*m);co.rotation.set(0,0,0);co.scale.set(1+r*.01,1-r*.012,1+r*.01);te.rotation.set(.04+r*.03,S(t*.7)*.13*(1-m),0);t1.rotation.set(-.1+.14*S(t*1.5),0,.14*S(t*1.1));t2.rotation.set(-.25+.3*S(t*1.5+.8),0,.2*S(t*1.1+.6));OR.forEach((o,i)=>o.rotation.y=(i?1:-1)*-(.25+.22*S(t*2.3)));qu.rotation.set(.1,0,.5*S(t*2.6));
+      J.forEach((o,i)=>o.rotation.set(S(p+(i===0||i===3?0:PI))*.5*m,0,0));
+      if(dort){te.rotation.x=.55;c.position.y=-.55;J.forEach((o,i)=>o.rotation.x=i<2?-1.1:1.0);t1.rotation.x=.3;return}
+      const cabre=a=>{c.rotation.x=-.5*a;c.position.y+=.75*a;J[0].rotation.x=-1.1*a;J[1].rotation.x=-.8*a;J[2].rotation.x=J[3].rotation.x=.45*a;te.rotation.x=-.25*a;t1.rotation.x=-1.4*a;t2.rotation.x=-.8*a};
+      if(A==='cercle'||A==='seisme'||A==='cri'){const a=dou(q/.6),z=A==='cri'?0:dou((q-.86)/.14);cabre(a*(1-z))}
+      if(A==='cone'){const a=dou(q/.55),z=dou((q-.82)/.18);te.rotation.y=-.95*a+1.9*z;te.rotation.x=.3*a-.35*z;co.rotation.y=-.25*a+.5*z;t1.rotation.x=.3}
+      if(A==='charge'){const a=dou(q/.35);te.rotation.x=.42*a;c.rotation.x=.1*a;J[0].rotation.x=-.7*Math.max(0,S(t*14))*a;t1.rotation.x=-.9*a;t2.rotation.x=-.9*a;OR.forEach((o,i)=>o.rotation.y=(i?1:-1)*-.9*a)}
+      if(A==='glacons'||A==='souffle'){const a=dou(q/.45);te.rotation.x=-.45*a;t1.rotation.x=(A==='souffle'?-1.25:-2.0)*a;t2.rotation.x=(A==='souffle'?-.25:-.5)*a;OR.forEach((o,i)=>o.rotation.y=(i?1:-1)*-(.3+.7*a+.1*S(t*30)*a))}
+      if(!A&&fin&&fin.t<.45){const z=1-dou(fin.t/.45);if(fin.k==='cercle'||fin.k==='seisme'){te.rotation.x+=.4*z;c.position.y-=.15*z}if(fin.k==='cone'){te.rotation.y+=.95*z}if(fin.k==='charge'){te.rotation.x+=.3*z}}}}
   else{const c=new T.Group();g.add(c);const co=P(c,'corps',0,0,0),ma=P(c,'machoire',0,.95,.35),cu=[-1,1].map(s=>P(c,'cuisse',s*1.12,.98,-.75,peau,s)),pa=[-1,1].map(s=>P(c,'patte',s*1.0,.98,.75,peau,s));g.scale.setScalar(1.18);
     maj=(t,A,q,dort,air)=>{const r=Math.sin(t*2.1)*.02,s=air>0?-.12:A==='saut'?.24*Math.min(1,q*4)*(q<.25?1:0):0;c.scale.set(1+r+s*.6,1-r-s,1+r+s*.5);const ou=A==='langue'?Math.min(1,q*1.6):A==='crachat'?Math.sin(Math.min(1,q*1.1)*3.1):A==='ponte'?.55+.3*Math.sin(t*22):dort?0:.06+.06*Math.sin(t*1.9);ma.rotation.x=.75*ou;co.rotation.x=-.2*ou-(air>0?.35*Math.cos(air*3.14):0);cu.forEach(o=>o.rotation.x=air>0?1.35*Math.sin(air*3.14):0);pa.forEach((o,i)=>o.rotation.x=air>0?-1.1*Math.sin(air*3.14):.05*Math.sin(t*1.9+i*3))}}
   return{sculpt:1,k,g,coup,maj}}

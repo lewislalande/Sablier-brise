@@ -1,10 +1,10 @@
 // Moteur sonore. Trois bus : la horde (nombreuse, discrète), les moments forts, la musique. Un moment fort fait baisser les deux autres.
 // Les fichiers viennent de l'atelier (atelier/sons.py et musique.py), à partir d'enregistrements CC0.
-const V={feu:3,feub:3,giv:3,givb:3,fou:3,ven:3,ton:2,os:4,tap:3,ins:3,mou:3},SEULS='griffe roule mal esquive chutej releve alerte chute belier faille faillet fermee pret niveau evolue bulle gemme pierre coffre cran clic survol butin0 butin1 butin2 butin3 surcharge union0 union1 cri frappe prepare bossmort cri_reine cri_crapaud'.split(' '),
+const V={feu:3,feub:3,giv:3,givb:3,fou:3,ven:3,ton:2,os:4,tap:3,ins:3,mou:3},SEULS='griffe roule mal esquive chutej releve alerte chute belier faille faillet fermee pret niveau evolue bulle gemme pierre coffre cran clic survol butin0 butin1 butin2 butin3 surcharge union0 union1 cri frappe prepare bossmort cri_reine cri_crapaud cri_mammouth'.split(' '),
  POUV=['feu+feu','feu+foudre','feu+givre','feu+vent','foudre+foudre','foudre+givre','foudre+vent','givre+givre','givre+vent','vent+vent'].map(k=>'p_'+k.replace('+','_')),COUCHES=['calme','marche','theme','bataille','boss'];
 // niveau général, placé après le limiteur (qui remonte le son tout seul), volontairement bas : il arrive en douceur, chacun monte ensuite s'il veut
 const NIVEAU=.2;let entree=0;
-const BOUCLES=[16*4*60/112,28.8,28.8],PREF=['','l_','m_'],FONDS=['amb_bles','amb_lavandes','amb_marais'],PRE=.06;let carteV=0;
+const BOUCLES=[16*4*60/112,28.8,28.8,16*4*60/132],PREF=['','l_','m_','n_'],FONDS=['amb_bles','amb_lavandes','amb_marais','amb_cimes'],PRE=.06;let carteV=0;
 let gen,C=null,out,bus={},filtre,duckM,duckH,salle,B={},der={},voix={},M=null,ici=null,px=0,pz=0,grave=0;// g : général · m : musique · f : pouvoirs et moments forts · h : horde et petits sorts · u : menus. Tous de 0 à 1, .5 = réglage d'origine
 export const PISTES=['g','m','f','h','u'];export const reg={g:.5,m:.5,f:.5,h:.5,u:.5,muet:false,force:0,joue:false,titre:true,peril:0,boss:false,voile:false};
 try{const r=JSON.parse(localStorage.getItem('survivor-son')||'{}');if(r.x===2)PISTES.forEach(k=>{if(typeof r[k]==='number')reg[k]=Math.max(0,Math.min(1,r[k]))});reg.muet=!!r.muet}catch{}

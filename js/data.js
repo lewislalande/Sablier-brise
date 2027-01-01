@@ -25,7 +25,7 @@ export const FUSIONS={
   'vent+vent':{n:'Trombe',c:'#7dffbe',ic:'entrave',vis:'point',r:7,d:'Tout est aspiré, puis projeté au loin'},
 };
 // couleurs et noms par identifiant de dégâts
-export const SORTS={union:{n:'Grande fusion',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},combo:{n:'Combos',c:'#ffe9a0',ic:'prisme'},heros:{n:'Sort de héros',c:'#ffe2a8',ic:'courroux'},monture:{n:'Chevauchée',c:'#ffd87a',ic:'bond'},colosse:{n:'Le Colosse',c:'#ffd87a',ic:'force'},machine:{n:'Machines',c:'#f2d8a0',ic:'forge'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
+export const SORTS={union:{n:'Sorts à deux',c:'#fff1c0',ic:'prisme'},bulle:{n:'Bulles de pouvoir',c:'#ff9af0',ic:'comete'},roulade:{n:'Roulade',c:'#f6ead2',ic:'roulade'},bombe:{n:'Porteurs de braise',c:'#ffd34a',ic:'forge'},combo:{n:'Combos',c:'#ffe9a0',ic:'prisme'},heros:{n:'Sort de héros',c:'#ffe2a8',ic:'courroux'},monture:{n:'Chevauchée',c:'#ffd87a',ic:'bond'},colosse:{n:'Le Colosse',c:'#ffd87a',ic:'force'},machine:{n:'Machines',c:'#f2d8a0',ic:'forge'},arme:{n:'Ton arme',c:'#e8d6b0',ic:'lame'},avalanche:{n:'Avalanches',c:'#cfeeff',ic:'cri'},...Object.fromEntries(Object.entries(ELEMENTS).map(([k,e])=>[k,{n:e.sort,c:e.c,ic:e.ic}])),...FUSIONS};
 
 // bulles à attraper avec les elfes
 export const BULLES={
@@ -129,6 +129,13 @@ export const ENNEMIS={
   courge:{n:'Maître Courge',pv:1150,v:2.5,atk:22,xp:60,r:1.35,h:3.9,elite:1,mini:1,pas:3},
   tortue:{n:'Vieille Carapace',pv:1350,v:2,atk:24,xp:60,r:1.7,h:2.7,elite:1,mini:1,pas:3},
   corbac:{n:'Corbac le Sinistre',pv:1050,v:3.4,atk:22,xp:60,r:1.3,h:3.6,elite:1,mini:1,pas:3},
+  // la montagne
+  manchot:{n:'Manchot fou',pv:10,v:4.2,atk:7,xp:1,r:.45,h:1.05,el:.42,al:1.15,pas:1.4,pique:6},
+  bonhomme:{n:'Bonhomme de neige',pv:19,v:2.6,atk:10,xp:1,r:.58,h:1.75,el:.55,al:1.45,pas:1.6},
+  yeti:{n:'Yéti',pv:66,v:2.5,atk:17,xp:3,r:.78,h:2.2,el:.7,al:1.9,pas:2.1,lourd:1},
+  flocon:{n:'Flocon hurleur',pv:25,v:2.7,atk:10,xp:2,r:.5,h:1.6,el:.7,tir:10,pas:1.7,vol:.5,zig:.4},
+  grandyeti:{n:'Grand yéti',mesh:'yeti',pv:600,v:3,atk:24,xp:25,r:1.5,h:3.9,elite:1,el:.78,al:2.8,pas:3.4},
+  mammouth:{n:'Vieux-Givre',pv:2750,v:3,atk:25,xp:120,r:2.1,h:4.4,boss:1,pas:4},
   reine:{n:'La Reine des frelons',pv:2350,v:3.8,atk:23,xp:120,r:1.5,h:4.6,boss:1,pas:4},
   crapaud:{n:'Le Crapaud-roi',pv:2850,v:2.5,atk:25,xp:120,r:1.9,h:4.2,boss:1,pas:4},
   boss:{n:'Grondecorne',pv:2600,v:3.5,atk:24,xp:120,r:1.7,h:4.6,boss:1,pas:4},
@@ -138,7 +145,8 @@ export const ENNEMIS={
 export const CARTES=[
   {id:'bles',n:'Les blés de Fauchelande',c:'#f2c04b',boss:'boss',bn:'Grondecorne',mort:'Grondecorne est tombé',m:{},elite:'veuve',plus:[[55,'corbeau',2],[190,'epouvantail',1.1]]},
   {id:'lavandes',n:'Les lavandes d’Ombelle',c:'#b48cff',boss:'reine',bn:'La Reine des frelons',mort:'La Reine est tombée',m:{araignee:'bourdon',rodeur:'fleur',guerrier:'scarabe',mage:'papillon'},elite:'scarabor',plus:[]},
-  {id:'marais',n:'Le marais bleu',c:'#4fd0dc',boss:'crapaud',bn:'Le Crapaud-roi',mort:'Le Crapaud-roi est tombé',m:{araignee:'grenouille',rodeur:'bolet',guerrier:'vase',mage:'follet'},elite:'vasegeant',plus:[]}];
+  {id:'marais',n:'Le marais bleu',c:'#4fd0dc',boss:'crapaud',bn:'Le Crapaud-roi',mort:'Le Crapaud-roi est tombé',m:{araignee:'grenouille',rodeur:'bolet',guerrier:'vase',mage:'follet'},elite:'vasegeant',plus:[]},
+  {id:'cimes',n:'Les cimes de Givrebrume',c:'#a8dcff',boss:'mammouth',bn:'Vieux-Givre',mort:'Vieux-Givre est tombé',m:{araignee:'manchot',rodeur:'bonhomme',guerrier:'yeti',mage:'flocon'},elite:'grandyeti',plus:[]}];
 // événements de la partie, un toutes les 90 secondes environ
 export const EVTS={
   voleur:{n:'Voleur !',d:'Rattrape le chapardeur avant qu’il ne file',t:22},maudit:{n:'Coffre maudit',d:'Ouvre-le, puis survis à ses gardiens',t:45},
@@ -158,8 +166,8 @@ export const FAILLES=[[40,40,1,1],[150,36,2,1],[300,34,3,2],[430,27,4,2],[540,22
 export const xpPour=n=>49*n-22;
 
 // ce que chaque monstre craint, et ce à quoi il résiste
-export const CRAINT={nid:'feu',courge:'feu',tortue:'givre',corbac:'vent',araignee:'givre',rodeur:'feu',guerrier:'foudre',mage:'vent',veuve:'feu',corbeau:'vent',epouvantail:'feu',bourdon:'vent',fleur:'feu',scarabe:'foudre',papillon:'givre',scarabor:'foudre',grenouille:'foudre',bolet:'feu',vase:'givre',gout:'givre',follet:'vent',vasegeant:'givre',reine:'givre',crapaud:'foudre',boss:'foudre'};
-export const RESISTE={nid:'vent',courge:'foudre',tortue:'feu',corbac:'givre',araignee:'vent',rodeur:'givre',guerrier:'feu',mage:'foudre',veuve:'vent',corbeau:'givre',epouvantail:'foudre',bourdon:'foudre',fleur:'vent',scarabe:'feu',papillon:'vent',scarabor:'feu',grenouille:'givre',bolet:'foudre',vase:'feu',gout:'feu',follet:'feu',vasegeant:'foudre',reine:'vent',crapaud:'givre',boss:'feu'};
+export const CRAINT={manchot:'foudre',bonhomme:'feu',yeti:'vent',flocon:'feu',grandyeti:'feu',mammouth:'feu',nid:'feu',courge:'feu',tortue:'givre',corbac:'vent',araignee:'givre',rodeur:'feu',guerrier:'foudre',mage:'vent',veuve:'feu',corbeau:'vent',epouvantail:'feu',bourdon:'vent',fleur:'feu',scarabe:'foudre',papillon:'givre',scarabor:'foudre',grenouille:'foudre',bolet:'feu',vase:'givre',gout:'givre',follet:'vent',vasegeant:'givre',reine:'givre',crapaud:'foudre',boss:'foudre'};
+export const RESISTE={manchot:'vent',bonhomme:'givre',yeti:'givre',flocon:'foudre',grandyeti:'givre',mammouth:'givre',nid:'vent',courge:'foudre',tortue:'feu',corbac:'givre',araignee:'vent',rodeur:'givre',guerrier:'feu',mage:'foudre',veuve:'vent',corbeau:'givre',epouvantail:'foudre',bourdon:'foudre',fleur:'vent',scarabe:'feu',papillon:'vent',scarabor:'feu',grenouille:'givre',bolet:'foudre',vase:'feu',gout:'feu',follet:'feu',vasegeant:'foudre',reine:'vent',crapaud:'givre',boss:'feu'};
 export const FORCE={craint:1.6,resiste:.6,bossC:1.35,bossR:.75};
 // le rôle de chaque élément, actif tant que l'esprit combat ; plus fort avec deux esprits du même élément
 export const ROLES={
@@ -171,7 +179,7 @@ export const ROLES={
 // une seule espèce déferle : l'annonce laisse le temps de changer d'esprit. avant, durée, repos entre deux
 export const ASSAUTS={debut:58,avant:9,t:22,repos:34};
 export const RELAIS=2.5; // secondes entre deux échanges avec la réserve
-export const PLURIEL={araignee:'Les tisseuses',rodeur:'Les rôdeurs d’os',guerrier:'Les guerriers d’os',mage:'Les mages d’os',corbeau:'Les corbeaux',epouvantail:'Les épouvantails',bourdon:'Les bourdons',fleur:'Les croqueuses',scarabe:'Les scarabées',papillon:'Les papillons',grenouille:'Les grenouilles',bolet:'Les bolets',vase:'Les golems de vase',follet:'Les feux follets'};
+export const PLURIEL={manchot:'Les manchots fous',bonhomme:'Les bonshommes de neige',yeti:'Les yétis',flocon:'Les flocons hurleurs',araignee:'Les tisseuses',rodeur:'Les rôdeurs d’os',guerrier:'Les guerriers d’os',mage:'Les mages d’os',corbeau:'Les corbeaux',epouvantail:'Les épouvantails',bourdon:'Les bourdons',fleur:'Les croqueuses',scarabe:'Les scarabées',papillon:'Les papillons',grenouille:'Les grenouilles',bolet:'Les bolets',vase:'Les golems de vase',follet:'Les feux follets'};
 export const LE={feu:'le feu',givre:'le givre',foudre:'la foudre',vent:'le vent'};
 
 // les pactes : un grand avantage, un vrai défaut. Quatre au plus par partie. non : incompatible · duo : seulement à deux
@@ -207,6 +215,46 @@ export const BUTS={voleur:['Rattrape-le','#ffd34a'],maudit:['Va l’ouvrir','#d5
 export const MINIS={L:['courge','tortue','corbac'],debut:205,jeu:55,repos:165,max:2,
   d:{courge:'Ses citrouilles explosent en file',tortue:'Esquive sa toupie, puis frappe',corbac:'Il plonge trois fois sur son ombre'}};
 // une machine par carte : elle se lance en restant dans son cercle
-export const MACHINES=[{k:'moulin',n:'Moulin',c:'#ffd87a',t:7.5,d:'Ses ailes fauchent tout autour'},{k:'ruche',n:'Ruche',c:'#ffc23a',t:9,d:'L’essaim se bat pour toi'},{k:'vanne',n:'Vanne',c:'#6fd0ff',t:9,d:'L’eau emporte la horde'}],MACREP=48,MACR=3.7;
+export const MACHINES=[{k:'moulin',n:'Moulin',c:'#ffd87a',t:7.5,d:'Ses ailes fauchent tout autour'},{k:'ruche',n:'Ruche',c:'#ffc23a',t:9,d:'L’essaim se bat pour toi'},{k:'vanne',n:'Vanne',c:'#6fd0ff',t:9,d:'L’eau emporte la horde'},{k:'boule',n:'Boule de neige',c:'#cfeeff',t:11,d:'Elle grossit et roule vers ta souris'}],MACREP=48,MACR=3.7;
 // ce qui change quand un boss passe sous la moitié de sa vie
-export const PHASE2={boss:['Grondecorne perd une corne','Il charge trois fois de suite'],reine:['La Reine appelle sa ruche','Détruis les ruches qui la protègent'],crapaud:['Le Crapaud-roi a faim','Évite sa langue, il avale']};
+export const PHASE2={boss:['Grondecorne perd une corne','Il charge trois fois de suite'],reine:['La Reine appelle sa ruche','Détruis les ruches qui la protègent'],mammouth:['Vieux-Givre réveille la montagne','Sors des bandes rouges, la neige dévale'],crapaud:['Le Crapaud-roi a faim','Évite sa langue, il avale']};
+
+// sorts à deux : les esprits de deux joueurs, prêts en même temps au même endroit. Un sort par paire d'éléments. t : durée
+export const UNIONS={
+  'feu+feu':{n:'Volcan',c:'#ff8a2a',t:4.6,d:'La terre s’ouvre et crache des rochers en feu'},
+  'feu+foudre':{n:'Étoile de plasma',c:'#ff9ad8',t:4.6,d:'Une étoile à trois rayons balaie la horde'},
+  'feu+givre':{n:'Geysers',c:'#ffe3c2',t:3.4,d:'La vapeur jaillit sous les groupes'},
+  'feu+vent':{n:'Dragon de feu',c:'#ffb02e',t:3.3,d:'Un dragon traverse trois fois l’écran'},
+  'foudre+foudre':{n:'Jugement du ciel',c:'#c79bff',t:3.2,d:'La foudre tombe en spirale'},
+  'foudre+givre':{n:'Cristal d’orage',c:'#b3c4ff',t:5,d:'Un cristal géant foudroie tout autour'},
+  'foudre+vent':{n:'Tempête',c:'#a6e0ff',t:5,d:'Un nuage d’orage suit la souris'},
+  'givre+givre':{n:'Ère glaciaire',c:'#8fdcff',t:2.8,d:'Tout gèle, puis tout éclate'},
+  'givre+vent':{n:'Avalanche',c:'#dff6ff',t:2.6,d:'Un mur de neige emporte la horde'},
+  'vent+vent':{n:'Ouragan',c:'#7dffbe',t:5,d:'Un ouragan géant suit la souris'}};
+// chemins : à trois et six minutes, deux portes ; l'équipe passe l'une ou l'autre. p : ce qu'on gagne, m : ce que ça coûte
+export const CHEMT=[180,360],CHEMD=28;
+export const CHEMINS={
+  marchand:{n:'Route des marchands',ic:'ceinture',c:'#ffd257',p:'Trois coffres tout de suite',m:''},
+  os:{n:'Chemin des os',ic:'courroux',c:'#d58bff',p:'Un pacte',m:'La horde grossit'},
+  esprits:{n:'Sentier des esprits',ic:'comete',c:'#ff9a5a',p:'Tes esprits gagnent un rang',m:'Monstres plus solides'},
+  source:{n:'Val des sources',ic:'coeur',c:'#7fe0a0',p:'Vie pleine, et plus de vie',m:''},
+  arene:{n:'Arène',ic:'force',c:'#ffb04a',p:'Un grand coffre de plus',m:'Un mini-boss t’attend'},
+  bulles:{n:'Pré aux bulles',ic:'oeil',c:'#ff9af0',p:'Deux fois plus de bulles',m:''},
+  savoir:{n:'Route du savoir',ic:'prisme',c:'#9fb0ff',p:'Bien plus d’expérience',m:'Monstres plus rapides'},
+  geant:{n:'Pas du géant',ic:'bond',c:'#ffd87a',p:'Le Colosse est prêt',m:'Plus d’attaques rouges'}};
+// armes : une seule par partie, choisie avant de partir
+export const ARMES={
+  miroir:{n:'Bouclier miroir',ic:'cape',c:'#8fc8ff',prix:0,d:'Renvoie les tirs et repousse ce qui te touche'},
+  braise:{n:'Bottes de braise',ic:'bottes',c:'#ff9a3a',prix:0,d:'Tu laisses du feu derrière toi'},
+  faux:{n:'Grande faux',ic:'cri',c:'#9df0c0',prix:80,d:'Elle fauche tout autour de toi'},
+  boulet:{n:'Boulet',ic:'anneau',c:'#c0b4d8',prix:80,d:'Il traîne derrière toi et écrase la horde'},
+  cor:{n:'Cor de guerre',ic:'souffle',c:'#ffd87a',prix:120,d:'Ton sort de héros revient deux fois plus vite'},
+  lanterne:{n:'Lanterne',ic:'amulette',c:'#ffe9a0',prix:120,d:'Près de toi, tes esprits frappent plus vite'}};
+// talents d'un héros : 1, puis 2, puis une des deux formes de son sort (A ou B), puis 3
+export const PRIXH={1:50,2:90,A:140,B:140,3:220};
+export const TALH={
+  rodeur:{1:['Carquois','lame','Trois flèches au lieu d’une'],2:['Œil vif','oeil','Plus de coups critiques'],A:['Pluie de flèches','souffle','Les flèches tombent du ciel'],B:['Flèche-comète','comete','La flèche explose au bout'],3:['Chasse sans fin','sablier','Ton sort revient plus vite']},
+  chevalier:{1:['Rempart','cape','Le bouclier revient plus vite'],2:['Armure lourde','coeur','Plus de vie, moins de dégâts'],A:['Charge ardente','forge','La charge laisse du feu'],B:['Bond du lion','bond','Il saute et écrase tout'],3:['Sans répit','sablier','Ton sort revient plus vite']},
+  mage:{1:['Grande bulle','loupe','La bulle est plus large'],2:['Esprit clair','ressort','Le pouvoir se charge plus vite'],A:['Trou noir','entrave','La bulle aspire, puis implose'],B:['Bulle fidèle','anneau','La bulle te suit'],3:['Hors du temps','sablier','Ton sort revient plus vite']},
+  ombre:{1:['Double tenace','cape','Le double tient plus longtemps'],2:['Pied léger','bottes','Plus rapide, plus de critiques'],A:['Lame d’ombre','lame','Tu tranches tout sur ton passage'],B:['Trois doubles','prisme','Trois doubles au lieu d’un'],3:['Insaisissable','sablier','Ton sort revient plus vite']},
+  barbare:{1:['Grande hache','loupe','La hache est plus large'],2:['Peau dure','coeur','Plus de vie, elle remonte plus vite'],A:['Deux haches','lame','Il en lance une de chaque côté'],B:['Tourbillon','ressort','La hache tourne autour de toi'],3:['Fureur','sablier','Ton sort revient plus vite']}};
